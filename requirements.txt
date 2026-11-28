@@ -1,0 +1,4 @@
+yfinance
+pandas>=2.2
+numpy
+requests

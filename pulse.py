@@ -1,0 +1,291 @@
+"""
+PULSE market sentiment index (v0.1 beta)
+
+Fetches free public market data, scores seven inputs 0-100 against their own
+recent history, combines them into one PULSE score and writes the files the
+website reads:
+
+    data/latest.json   today's reading, inputs and history stats
+    data/history.json  daily PULSE scores (for the charts)
+    data/history.csv   full daily table with every input (for your own analysis)
+
+Run locally:   pip install -r requirements.txt   then   python pulse.py
+On GitHub:     the workflow in .github/workflows/pulse.yml runs it every weekday.
+"""
+
+import io
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+START = "1990-01-01"
+WINDOW = 756        # about 3 years of trading days: each input is scored against this
+MIN_PERIODS = 252   # need at least 1 year of history before scoring an input
+FWD = 63            # about 3 months of trading days, for "what happened next" stats
+
+YAHOO = {
+    "spx": "^GSPC",   # S&P 500
+    "ndx": "^NDX",    # Nasdaq-100
+    "vix": "^VIX",    # 30-day volatility
+    "vix3m": "^VIX3M",  # 3-month volatility
+    "spy": "SPY",     # S&P 500 ETF (cap weight)
+    "rsp": "RSP",     # S&P 500 equal-weight ETF
+    "ief": "IEF",     # 7-10 year Treasury ETF
+}
+FRED = {
+    "hy_oas": "BAMLH0A0HYM2",  # high-yield bond spread over Treasuries
+}
+
+# key, display name, short explanation, True if a HIGH raw value means FEAR
+INPUTS = [
+    ("mom_spx", "S&P 500 momentum", "S&P 500 vs its 125-day average", False),
+    ("mom_ndx", "Nasdaq-100 momentum", "Nasdaq-100 vs its 125-day average", False),
+    ("vix", "Volatility (VIX)", "VIX vs its 50-day average", True),
+    ("term", "VIX term structure", "30-day vs 3-month volatility; inverted = panic", True),
+    ("credit", "Junk bond spreads", "Extra yield investors demand for risky bonds", True),
+    ("safe_haven", "Stocks vs bonds", "20-day stock return minus Treasury return", False),
+    ("breadth", "Equal weight vs mega caps", "Are the average stocks keeping up with the generals?", False),
+]
+
+
+def rating(score):
+    if score is None or (isinstance(score, float) and np.isnan(score)):
+        return None
+    if score < 25:
+        return "Extreme fear"
+    if score < 45:
+        return "Fear"
+    if score <= 55:
+        return "Neutral"
+    if score <= 75:
+        return "Greed"
+    return "Extreme greed"
+
+
+def fetch_yahoo(ticker):
+    import yfinance as yf
+    hist = yf.Ticker(ticker).history(start=START, auto_adjust=True)
+    s = hist["Close"].dropna()
+    idx = pd.DatetimeIndex(s.index)
+    if idx.tz is not None:
+        idx = idx.tz_localize(None)
+    s.index = idx.normalize()
+    return s[~s.index.duplicated(keep="last")]
+
+
+def fetch_fred(series_id):
+    import requests
+    url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
+    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (PULSE index)"}, timeout=60)
+    r.raise_for_status()
+    df = pd.read_csv(io.StringIO(r.text))
+    date_col = df.columns[0]
+    s = pd.to_numeric(df[df.columns[-1]], errors="coerce")
+    s.index = pd.to_datetime(df[date_col])
+    return s.dropna()
+
+
+def load_data():
+    raw = {}
+    for key, ticker in YAHOO.items():
+        try:
+            raw[key] = fetch_yahoo(ticker)
+            print(f"ok   {ticker:8s} {len(raw[key])} rows, last {raw[key].index[-1].date()}")
+        except Exception as e:  # keep going: missing inputs are skipped
+            print(f"FAIL {ticker}: {e}")
+    for key, sid in FRED.items():
+        try:
+            raw[key] = fetch_fred(sid)
+            print(f"ok   {sid:8s} {len(raw[key])} rows, last {raw[key].index[-1].date()}")
+        except Exception as e:
+            print(f"FAIL {sid}: {e}")
+    if "spx" not in raw or "ndx" not in raw:
+        sys.exit("S&P 500 or Nasdaq-100 prices missing: nothing published.")
+    return raw
+
+
+def build_inputs(raw):
+    days = raw["spx"].index
+    get = lambda k: raw[k].reindex(days).ffill(limit=5) if k in raw else pd.Series(np.nan, index=days)
+    spx, ndx = get("spx"), get("ndx")
+    vix, vix3m = get("vix"), get("vix3m")
+    spy, rsp, ief = get("spy"), get("rsp"), get("ief")
+    hy = get("hy_oas")
+
+    rawin = pd.DataFrame(index=days)
+    rawin["mom_spx"] = spx / spx.rolling(125).mean() - 1
+    rawin["mom_ndx"] = ndx / ndx.rolling(125).mean() - 1
+    rawin["vix"] = vix / vix.rolling(50).mean() - 1
+    rawin["term"] = vix / vix3m
+    rawin["credit"] = hy
+    rawin["safe_haven"] = spy.pct_change(20) - ief.pct_change(20)
+    ratio = rsp / spy
+    rawin["breadth"] = ratio / ratio.rolling(50).mean() - 1
+    return rawin, spx, ndx
+
+
+def score_inputs(rawin):
+    scores = pd.DataFrame(index=rawin.index)
+    for key, _, _, high_is_fear in INPUTS:
+        pct = rawin[key].rolling(WINDOW, min_periods=MIN_PERIODS).rank(pct=True) * 100
+        scores[key] = 100 - pct if high_is_fear else pct
+    available = scores.notna().sum(axis=1)
+    pulse = scores.mean(axis=1).where(available >= 4)
+    return scores, pulse
+
+
+def turn_signal(pulse):
+    recent = pulse.dropna().iloc[-10:]
+    if len(recent) < 3:
+        return ""
+    now, prev = recent.iloc[-1], recent.iloc[-2]
+    lo, hi = recent.min(), recent.max()
+    if lo < 25 and now >= lo + 10 and now > prev:
+        return "Turning up from extreme fear"
+    if hi > 75 and now <= hi - 10 and now < prev:
+        return "Turning down from extreme greed"
+    return ""
+
+
+def episodes_after(pulse, ndx, threshold, gap=20):
+    """First day PULSE drops below threshold (after `gap` sessions above it),
+    and the Nasdaq-100 return over the next FWD sessions."""
+    p = pulse.dropna()
+    below = p < threshold
+    rets, dates, last_hit = [], [], None
+    pos = {d: i for i, d in enumerate(ndx.index)}
+    for i, (d, b) in enumerate(below.items()):
+        if not b:
+            continue
+        if last_hit is not None and i - last_hit <= gap:
+            last_hit = i
+            continue
+        last_hit = i
+        j = pos.get(d)
+        if j is None or j + FWD >= len(ndx):
+            continue
+        rets.append(ndx.iloc[j + FWD] / ndx.iloc[j] - 1)
+        dates.append(d.strftime("%Y-%m-%d"))
+    if not rets:
+        return {"threshold": threshold, "cases": 0}
+    rets = np.array(rets)
+    return {
+        "threshold": threshold,
+        "cases": int(len(rets)),
+        "up": int((rets > 0).sum()),
+        "avg_return": round(float(rets.mean()) * 100, 1),
+        "median_return": round(float(np.median(rets)) * 100, 1),
+        "dates": dates,
+    }
+
+
+def month_seasonality(series, month, today):
+    m = series.resample("ME").last().pct_change().dropna()
+    m = m[m.index < today.to_period("M").start_time]   # completed months only
+    m = m[m.index.month == month]
+    if m.empty:
+        return None
+    return {
+        "years": int(len(m)),
+        "up": int((m > 0).sum()),
+        "pct_up": round(float((m > 0).mean()) * 100),
+        "avg_return": round(float(m.mean()) * 100, 1),
+        "since": int(m.index[0].year),
+    }
+
+
+def year_ago(pulse, ndx, today):
+    target = today - pd.DateOffset(years=1)
+    p = pulse.dropna()
+    p = p[p.index <= target]
+    if p.empty:
+        return None
+    d = p.index[-1]
+    out = {"date": d.strftime("%Y-%m-%d"), "score": round(float(p.iloc[-1]))}
+    j = ndx.index.get_indexer([d])[0]
+    if j >= 0 and j + FWD < len(ndx):
+        out["ndx_3m_return"] = round(float(ndx.iloc[j + FWD] / ndx.iloc[j] - 1) * 100, 1)
+    return out
+
+
+def main():
+    raw = load_data()
+    rawin, spx, ndx = build_inputs(raw)
+    scores, pulse = score_inputs(rawin)
+
+    valid = pulse.dropna()
+    if valid.empty:
+        sys.exit("No PULSE score could be calculated: nothing published.")
+    today = valid.index[-1]
+    score = float(valid.iloc[-1])
+    if not (0 <= score <= 100):
+        sys.exit(f"Score {score} out of range: nothing published.")
+
+    def back(n):
+        return round(float(valid.iloc[-1 - n])) if len(valid) > n else None
+
+    inputs_out = []
+    for key, name, desc, _ in INPUTS:
+        v = scores.loc[today, key]
+        inputs_out.append({
+            "key": key, "name": name, "description": desc,
+            "score": None if pd.isna(v) else round(float(v)),
+            "rating": None if pd.isna(v) else rating(float(v)),
+        })
+
+    latest = {
+        "version": "0.1-beta",
+        "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+        "date": today.strftime("%Y-%m-%d"),
+        "score": round(score),
+        "rating": rating(score),
+        "previous_close": back(1),
+        "week_ago": back(5),
+        "month_ago": back(21),
+        "low_30d": round(float(valid.iloc[-21:].min())),
+        "high_30d": round(float(valid.iloc[-21:].max())),
+        "turn": turn_signal(pulse),
+        "inputs": inputs_out,
+        "markets": {
+            "spx": round(float(spx.loc[today]), 2),
+            "ndx": round(float(ndx.loc[today]), 2),
+        },
+        "history": {
+            "year_ago": year_ago(pulse, ndx, today),
+            "after_under_10": episodes_after(pulse, ndx, 10),
+            "after_under_25": episodes_after(pulse, ndx, 25),
+            "month": {
+                "name": today.strftime("%B"),
+                "spx": month_seasonality(raw["spx"], today.month, today),
+                "ndx": month_seasonality(raw["ndx"], today.month, today),
+            },
+            "next_month": {
+                "name": (today + pd.DateOffset(months=1)).strftime("%B"),
+                "spx": month_seasonality(raw["spx"], (today + pd.DateOffset(months=1)).month, today),
+                "ndx": month_seasonality(raw["ndx"], (today + pd.DateOffset(months=1)).month, today),
+            },
+        },
+    }
+
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(os.path.join(DATA_DIR, "latest.json"), "w") as f:
+        json.dump(latest, f, indent=2)
+    hist = [{"d": d.strftime("%Y-%m-%d"), "s": round(float(v), 1)} for d, v in valid.items()]
+    with open(os.path.join(DATA_DIR, "history.json"), "w") as f:
+        json.dump(hist, f, separators=(",", ":"))
+    table = scores.round(1).copy()
+    table.insert(0, "pulse", pulse.round(1))
+    table["spx"] = spx.round(2)
+    table["ndx"] = ndx.round(2)
+    table.dropna(subset=["pulse"]).to_csv(os.path.join(DATA_DIR, "history.csv"), index_label="date")
+
+    print(f"\nPULSE {latest['date']}: {latest['score']} ({latest['rating']}) {latest['turn']}")
+
+
+if __name__ == "__main__":
+    main()
