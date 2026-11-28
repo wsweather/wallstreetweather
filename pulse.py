@@ -36,10 +36,12 @@ YAHOO = {
     "spy": "SPY",     # S&P 500 ETF (cap weight)
     "rsp": "RSP",     # S&P 500 equal-weight ETF
     "ief": "IEF",     # 7-10 year Treasury ETF
-    "hyg": "HYG",     # high-yield (junk) bond ETF: backup for the credit input
+    "hyg": "HYG",     # high-yield (junk) bond ETF, for the credit input
 }
+# FRED does not answer requests from GitHub's servers, so it is switched off.
+# To use the FRED high-yield spread instead of HYG vs IEF, uncomment the line below.
 FRED = {
-    "hy_oas": "BAMLH0A0HYM2",  # high-yield bond spread over Treasuries
+    # "hy_oas": "BAMLH0A0HYM2",  # high-yield bond spread over Treasuries
 }
 
 # key, display name, short explanation, True if a HIGH raw value means FEAR
@@ -141,7 +143,7 @@ def build_inputs(raw):
     else:
         rel = hyg / ief                           # backup: junk bonds vs Treasuries
         rawin["credit"] = -(rel / rel.rolling(50).mean() - 1)   # junk lagging = fear
-        credit_source = "HYG vs IEF (backup)"
+        credit_source = "HYG vs IEF"
     print(f"     credit input: {credit_source}")
     rawin["safe_haven"] = spy.pct_change(20) - ief.pct_change(20)
     ratio = rsp / spy
