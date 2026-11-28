@@ -1,6 +1,6 @@
 {
   "version": "0.1-beta",
-  "updated_utc": "2026-11-28T18:34Z",
+  "updated_utc": "2026-11-28T18:41Z",
   "date": "2026-11-27",
   "score": 20,
   "rating": "Extreme fear",
@@ -10,7 +10,7 @@
   "low_30d": 15,
   "high_30d": 31,
   "turn": "",
-  "credit_source": "HYG vs IEF (backup)",
+  "credit_source": "HYG vs IEF",
   "inputs": [
     {
       "key": "mom_spx",
