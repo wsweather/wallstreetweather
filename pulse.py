@@ -44,15 +44,18 @@ FRED = {
     # "hy_oas": "BAMLH0A0HYM2",  # high-yield bond spread over Treasuries
 }
 
-# key, display name, short explanation, True if a HIGH raw value means FEAR
+# key, display name, short explanation, True if a HIGH raw value means FEAR, weight in the score
+# Weights from the v0.2 backtest (2003-2026): the VIX term structure and Nasdaq-100 momentum
+# predicted forward returns best. Breadth (equal weight vs mega caps) read "greed" during
+# mega-cap selloffs, so it is shown on the site but left out of the score (weight 0).
 INPUTS = [
-    ("mom_spx", "S&P 500 momentum", "S&P 500 vs its 125-day average", False),
-    ("mom_ndx", "Nasdaq-100 momentum", "Nasdaq-100 vs its 125-day average", False),
-    ("vix", "Volatility (VIX)", "VIX vs its 50-day average", True),
-    ("term", "VIX term structure", "30-day vs 3-month volatility; inverted = panic", True),
-    ("credit", "Junk bond spreads", "Extra yield investors demand for risky bonds", True),
-    ("safe_haven", "Stocks vs bonds", "20-day stock return minus Treasury return", False),
-    ("breadth", "Equal weight vs mega caps", "Are the average stocks keeping up with the generals?", False),
+    ("mom_spx", "S&P 500 momentum", "S&P 500 vs its 125-day average", False, 1.0),
+    ("mom_ndx", "Nasdaq-100 momentum", "Nasdaq-100 vs its 125-day average", False, 1.5),
+    ("vix", "Volatility (VIX)", "VIX vs its 50-day average", True, 1.0),
+    ("term", "VIX term structure", "30-day vs 3-month volatility; inverted = panic", True, 2.0),
+    ("credit", "Junk bonds vs Treasuries", "Are investors still buying risky bonds?", True, 1.0),
+    ("safe_haven", "Stocks vs bonds", "20-day stock return minus Treasury return", False, 1.0),
+    ("breadth", "Generals meter", "Equal-weight vs cap-weight S&P 500. Shown for context, not in the score", False, 0.0),
 ]
 
 
@@ -153,11 +156,14 @@ def build_inputs(raw):
 
 def score_inputs(rawin):
     scores = pd.DataFrame(index=rawin.index)
-    for key, _, _, high_is_fear in INPUTS:
+    for key, _, _, high_is_fear, _ in INPUTS:
         pct = rawin[key].rolling(WINDOW, min_periods=MIN_PERIODS).rank(pct=True) * 100
         scores[key] = 100 - pct if high_is_fear else pct
-    available = scores.notna().sum(axis=1)
-    pulse = scores.mean(axis=1).where(available >= 4)
+    weights = pd.Series({key: w for key, _, _, _, w in INPUTS})
+    used = [k for k in weights.index if weights[k] > 0]
+    x, w = scores[used], weights[used]
+    pulse = (x * w).sum(axis=1, min_count=1) / (x.notna() * w).sum(axis=1)
+    pulse = pulse.where(x.notna().sum(axis=1) >= 4)
     return scores, pulse
 
 
@@ -252,16 +258,16 @@ def main():
         return round(float(valid.iloc[-1 - n])) if len(valid) > n else None
 
     inputs_out = []
-    for key, name, desc, _ in INPUTS:
+    for key, name, desc, _, weight in INPUTS:
         v = scores.loc[today, key]
         inputs_out.append({
-            "key": key, "name": name, "description": desc,
+            "key": key, "name": name, "description": desc, "weight": weight,
             "score": None if pd.isna(v) else round(float(v)),
             "rating": None if pd.isna(v) else rating(float(v)),
         })
 
     latest = {
-        "version": "0.1-beta",
+        "version": "0.2-beta",
         "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "date": today.strftime("%Y-%m-%d"),
         "score": round(score),

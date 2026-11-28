@@ -98,10 +98,10 @@
           </div>
           <div id="turn"></div>
           <p id="explain" style="margin:0;font-size:15px;line-height:1.55;color:var(--soft)"></p>
-          <p class="muted" style="margin:0;line-height:1.5"><strong style="color:var(--soft)">What is this?</strong> A 0–100 score of the stock market's mood, built from seven market signals. Low means fear, high means greed. It describes the mood today, not where prices go next.</p>
         </div>
       </div>
       <div class="grid" id="compare" style="grid-template-columns:repeat(auto-fit, minmax(130px, 1fr))"></div>
+      <div class="muted"><strong style="color:var(--soft)">What is this:</strong> a 0–100 score of the stock market's mood, built from six market signals. Low means fear, high means greed. It describes today's mood, not where prices go next.</div>
     </section>
 
     <section class="card" style="flex:1 1 340px;min-width:0">
@@ -133,8 +133,9 @@
   </section>
 
   <footer>
-    <strong>How the Pulse Index works.</strong> Seven public inputs (S&amp;P 500 and Nasdaq-100 momentum, VIX, the VIX term structure, junk bond spreads,
-    stocks vs Treasuries and equal-weight vs cap-weight stocks) are each ranked against their own last three years and averaged into one 0–100 score.
+    <strong>How the Pulse Index works.</strong> Six public inputs (S&amp;P 500 and Nasdaq-100 momentum, VIX, the VIX term structure, junk bonds vs Treasuries
+    and stocks vs Treasuries) are each ranked against their own last three years and combined into one 0–100 score. The VIX term structure counts double and
+    Nasdaq-100 momentum 1.5 times, because they tracked past market bottoms best in a 2003–2026 test. The generals meter (equal-weight vs cap-weight stocks) is shown for context only.
     0–24 extreme fear · 25–44 fear · 45–55 neutral · 56–75 greed · 76–100 extreme greed.<br>
     Data: Yahoo Finance. Version 0.1 beta. Not investment advice.
   </footer>
@@ -165,11 +166,11 @@ async function load() {
   document.getElementById('score').textContent = s;
   const r = document.getElementById('rating'); r.textContent = latest.rating; r.style.color = textColor(s);
   const explain = {
-    'Extreme fear': 'The market is in extreme fear. Investors are scared: selling has been heavy, volatility is high and money is moving into safer assets. In the past, extreme fear has often appeared near short-term lows, but it can last longer than anyone expects.',
-    'Fear': 'The market is fearful. Investors are cautious, prices have been under pressure and traders are paying for protection. From here, fear can ease into a recovery or deepen into panic, so the direction matters.',
-    'Neutral': 'The market is balanced. Neither fear nor greed is in charge, so news and prices tend to matter more than mood right now.',
-    'Greed': 'The market is greedy. Investors are confident and buying, momentum is strong and volatility is low. Greed can carry on for a long time, but risks become easier to ignore.',
-    'Extreme greed': 'The market is in extreme greed. Investors are euphoric: prices have run up, volatility is very low and few are protecting themselves. In the past, extreme greed has often come before pullbacks, though the timing is hard to know.'
+    'Extreme fear': 'The market is in extreme fear. Investors are scared and selling has been heavy. Money is moving into safer assets.',
+    'Fear': 'The market is fearful. Investors are cautious and prices have been under pressure. Traders are buying protection.',
+    'Neutral': 'The market is balanced. Neither fear nor greed is in charge right now.',
+    'Greed': 'The market is greedy. Investors are confident and buying. Momentum is strong and volatility is low.',
+    'Extreme greed': 'The market is in extreme greed. Investors are euphoric and prices have run up. Few are protecting themselves.'
   };
   document.getElementById('explain').textContent = explain[latest.rating] || '';
   if (latest.turn) document.getElementById('turn').appendChild(el('span', { className: 'turn' }, latest.turn));
@@ -211,8 +212,9 @@ async function load() {
   }
 
   const inp = document.getElementById('inputs');
-  latest.inputs.forEach(i => inp.appendChild(el('div', { className: 'tile', title: i.description },
+  latest.inputs.forEach(i => inp.appendChild(el('div', { className: 'tile', title: i.description, style: i.weight === 0 ? 'opacity:.75;border:1px dashed var(--line)' : '' },
     `<span style="font-size:13px;color:var(--soft);min-height:34px">${i.name}</span>
+     <span style="font-size:11px;color:var(--muted)">${i.weight === 0 ? 'Context only, not in score' : i.weight > 1 ? 'Weight ×' + i.weight : 'Weight ×1'}</span>
      <div class="bar"><div style="width:${i.score ?? 0}%;background:${color(i.score)}"></div></div>
      <span style="font-size:13px;font-weight:600;color:${textColor(i.score)}">${i.score == null ? 'No data' : i.score + ' · ' + i.rating}</span>`)));
 
