@@ -36,6 +36,7 @@ YAHOO = {
     "spy": "SPY",     # S&P 500 ETF (cap weight)
     "rsp": "RSP",     # S&P 500 equal-weight ETF
     "ief": "IEF",     # 7-10 year Treasury ETF
+    "hyg": "HYG",     # high-yield (junk) bond ETF: backup for the credit input
 }
 FRED = {
     "hy_oas": "BAMLH0A0HYM2",  # high-yield bond spread over Treasuries
@@ -78,11 +79,22 @@ def fetch_yahoo(ticker):
     return s[~s.index.duplicated(keep="last")]
 
 
-def fetch_fred(series_id):
+def fetch_fred(series_id, attempts=3):
+    import time
     import requests
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
-    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (PULSE index)"}, timeout=60)
-    r.raise_for_status()
+    last_error = None
+    for i in range(attempts):
+        try:
+            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (PULSE index)"}, timeout=(10, 90))
+            r.raise_for_status()
+            break
+        except Exception as e:
+            last_error = e
+            print(f"     FRED attempt {i + 1}/{attempts} failed: {e}")
+            time.sleep(10)
+    else:
+        raise last_error
     df = pd.read_csv(io.StringIO(r.text))
     date_col = df.columns[0]
     s = pd.to_numeric(df[df.columns[-1]], errors="coerce")
@@ -116,17 +128,25 @@ def build_inputs(raw):
     vix, vix3m = get("vix"), get("vix3m")
     spy, rsp, ief = get("spy"), get("rsp"), get("ief")
     hy = get("hy_oas")
+    hyg = get("hyg")
 
     rawin = pd.DataFrame(index=days)
     rawin["mom_spx"] = spx / spx.rolling(125).mean() - 1
     rawin["mom_ndx"] = ndx / ndx.rolling(125).mean() - 1
     rawin["vix"] = vix / vix.rolling(50).mean() - 1
     rawin["term"] = vix / vix3m
-    rawin["credit"] = hy
+    if "hy_oas" in raw and hy.notna().sum() > MIN_PERIODS:
+        rawin["credit"] = hy                      # FRED spread: wide = fear
+        credit_source = "FRED high-yield spread"
+    else:
+        rel = hyg / ief                           # backup: junk bonds vs Treasuries
+        rawin["credit"] = -(rel / rel.rolling(50).mean() - 1)   # junk lagging = fear
+        credit_source = "HYG vs IEF (backup)"
+    print(f"     credit input: {credit_source}")
     rawin["safe_haven"] = spy.pct_change(20) - ief.pct_change(20)
     ratio = rsp / spy
     rawin["breadth"] = ratio / ratio.rolling(50).mean() - 1
-    return rawin, spx, ndx
+    return rawin, spx, ndx, credit_source
 
 
 def score_inputs(rawin):
@@ -215,7 +235,7 @@ def year_ago(pulse, ndx, today):
 
 def main():
     raw = load_data()
-    rawin, spx, ndx = build_inputs(raw)
+    rawin, spx, ndx, credit_source = build_inputs(raw)
     scores, pulse = score_inputs(rawin)
 
     valid = pulse.dropna()
@@ -250,6 +270,7 @@ def main():
         "low_30d": round(float(valid.iloc[-21:].min())),
         "high_30d": round(float(valid.iloc[-21:].max())),
         "turn": turn_signal(pulse),
+        "credit_source": credit_source,
         "inputs": inputs_out,
         "markets": {
             "spx": round(float(spx.loc[today]), 2),
