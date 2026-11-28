@@ -26,7 +26,7 @@
   .big { font-size:34px; font-weight:700; }
   .bar { height:6px; background:var(--line); border-radius:3px; }
   .bar > div { height:6px; border-radius:3px; }
-  .chart { position:relative; height:160px; margin-left:34px; }
+  .chart { position:relative; height:220px; margin:10px 0 0 34px; }
   .bars { position:absolute; inset:0; display:flex; align-items:flex-end; gap:4px; }
   .bars > div { flex:1; border-radius:3px 3px 0 0; min-width:4px; cursor:pointer; opacity:.85; transition:opacity .15s; }
   .bars > div:hover, .bars > div.on { opacity:1; outline:2px solid var(--text); outline-offset:1px; }
@@ -51,7 +51,7 @@
   </header>
 
   <div class="row">
-    <section class="card" style="flex:999 1 520px;min-width:0">
+    <section class="card" id="herocard" style="flex:999 1 520px;min-width:0">
       <div class="head"><h2>Today's reading</h2><span class="muted" id="date"></span></div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:28px">
         <svg viewBox="-12 -10 344 192" width="344" height="192" style="max-width:100%;height:auto" role="img" id="gauge" aria-label="Pulse Index gauge">
@@ -104,20 +104,21 @@
       <div class="muted"><strong style="color:var(--soft)">What is this:</strong> a 0–100 score of the stock market's mood, built from six market signals. Low means fear, high means greed. It describes today's mood, not where prices go next.</div>
     </section>
 
-    <section class="card" style="flex:1 1 340px;min-width:0">
+    <section class="card" id="histcard" style="flex:1 1 340px;min-width:0">
       <div class="head" style="flex-direction:column;align-items:flex-start;gap:4px">
         <h2>Last 30 sessions</h2>
         <div class="trend" id="trend"></div>
       </div>
       <div class="chart" id="chart" role="img" aria-label="The Pulse Index over the last 30 sessions">
-        <div class="guide" style="bottom:120px"><span>75</span></div>
-        <div class="guide" style="bottom:82.5px"><span>55</span></div>
-        <div class="guide" style="bottom:67.5px"><span>45</span></div>
-        <div class="guide" style="bottom:37.5px"><span>25</span></div>
+        <div class="guide" style="bottom:100%"><span>100</span></div>
+        <div class="guide" style="bottom:75%"><span>75</span></div>
+        <div class="guide" style="bottom:50%"><span>50</span></div>
+        <div class="guide" style="bottom:25%"><span>25</span></div>
+        <div class="guide" style="bottom:0;border-top-style:solid"><span>0</span></div>
         <div class="bars" id="bars"></div>
         <div class="tip" id="tip"></div>
       </div>
-      <div class="muted">Hover or tap a bar. Orange and red: fear. Grey: neutral. Blue: greed.</div>
+      <div class="muted">Hover or tap a bar to see that day's reading.</div>
     </section>
   </div>
 
@@ -187,7 +188,7 @@ async function load() {
   const last30 = hist.slice(-30);
   last30.forEach((p, i) => {
     const v = Math.round(p.s), prev = i > 0 ? Math.round(last30[i - 1].s) : null;
-    const b = el('div', { style: `height:${Math.max(3, p.s * 1.5)}px;background:${color(p.s)}` });
+    const b = el('div', { style: `height:${Math.max(1, p.s)}%;background:${color(p.s)}` });
     const show = () => {
       bars.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
       const chg = prev == null ? '' : ` · ${v - prev >= 0 ? '+' : ''}${v - prev} vs day before`;
@@ -201,6 +202,14 @@ async function load() {
     b.addEventListener('mouseleave', () => { tip.style.display = 'none'; b.classList.remove('on'); });
     bars.appendChild(b);
   });
+  // Make the chart run from just under the trend line down to the bottom of the tiles on the left
+  const fitChart = () => {
+    const hero = document.getElementById('herocard').getBoundingClientRect(), side = document.getElementById('histcard').getBoundingClientRect();
+    const tiles = document.getElementById('compare').getBoundingClientRect(), top = chart.getBoundingClientRect().top;
+    chart.style.height = (Math.abs(hero.top - side.top) < 4 ? Math.max(180, tiles.bottom - top) : 220) + 'px';
+  };
+  fitChart(); window.addEventListener('resize', fitChart);
+  if (document.fonts) document.fonts.ready.then(fitChart);
   if (hist.length > 5) {
     const now = hist[hist.length - 1].s, then = hist[hist.length - 6].s, d = Math.round(now - then);
     let msg, col;
