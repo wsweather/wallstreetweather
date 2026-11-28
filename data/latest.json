@@ -1,0 +1,186 @@
+{
+  "version": "0.1-beta",
+  "updated_utc": "2026-11-28T18:20Z",
+  "date": "2026-11-27",
+  "score": 22,
+  "rating": "Extreme fear",
+  "previous_close": 19,
+  "week_ago": 19,
+  "month_ago": 34,
+  "low_30d": 17,
+  "high_30d": 35,
+  "turn": "",
+  "inputs": [
+    {
+      "key": "mom_spx",
+      "name": "S&P 500 momentum",
+      "description": "S&P 500 vs its 125-day average",
+      "score": 6,
+      "rating": "Extreme fear"
+    },
+    {
+      "key": "mom_ndx",
+      "name": "Nasdaq-100 momentum",
+      "description": "Nasdaq-100 vs its 125-day average",
+      "score": 3,
+      "rating": "Extreme fear"
+    },
+    {
+      "key": "vix",
+      "name": "Volatility (VIX)",
+      "description": "VIX vs its 50-day average",
+      "score": 12,
+      "rating": "Extreme fear"
+    },
+    {
+      "key": "term",
+      "name": "VIX term structure",
+      "description": "30-day vs 3-month volatility; inverted = panic",
+      "score": 8,
+      "rating": "Extreme fear"
+    },
+    {
+      "key": "credit",
+      "name": "Junk bond spreads",
+      "description": "Extra yield investors demand for risky bonds",
+      "score": null,
+      "rating": null
+    },
+    {
+      "key": "safe_haven",
+      "name": "Stocks vs bonds",
+      "description": "20-day stock return minus Treasury return",
+      "score": 6,
+      "rating": "Extreme fear"
+    },
+    {
+      "key": "breadth",
+      "name": "Equal weight vs mega caps",
+      "description": "Are the average stocks keeping up with the generals?",
+      "score": 100,
+      "rating": "Extreme greed"
+    }
+  ],
+  "markets": {
+    "spx": 7297.49,
+    "ndx": 26726.39
+  },
+  "history": {
+    "year_ago": {
+      "date": "2025-11-26",
+      "score": 51,
+      "ndx_3m_return": -1.0
+    },
+    "after_under_10": {
+      "threshold": 10,
+      "cases": 18,
+      "up": 10,
+      "avg_return": 3.9,
+      "median_return": 5.6,
+      "dates": [
+        "2006-05-18",
+        "2007-08-03",
+        "2007-11-26",
+        "2008-01-08",
+        "2008-03-17",
+        "2008-07-02",
+        "2008-09-29",
+        "2009-03-02",
+        "2011-08-04",
+        "2014-10-09",
+        "2015-06-29",
+        "2015-08-20",
+        "2015-12-11",
+        "2016-06-27",
+        "2018-10-10",
+        "2018-12-18",
+        "2019-08-12",
+        "2020-02-27"
+      ]
+    },
+    "after_under_25": {
+      "threshold": 25,
+      "cases": 41,
+      "up": 27,
+      "avg_return": 3.0,
+      "median_return": 4.8,
+      "dates": [
+        "2004-07-23",
+        "2005-03-29",
+        "2005-09-21",
+        "2006-05-12",
+        "2007-07-26",
+        "2007-11-07",
+        "2008-06-11",
+        "2008-09-15",
+        "2009-02-17",
+        "2010-05-07",
+        "2011-06-13",
+        "2011-07-27",
+        "2011-11-23",
+        "2012-05-14",
+        "2013-10-09",
+        "2014-02-03",
+        "2014-04-11",
+        "2014-07-31",
+        "2014-09-25",
+        "2014-12-12",
+        "2015-06-08",
+        "2015-11-13",
+        "2016-06-24",
+        "2016-11-01",
+        "2017-08-10",
+        "2018-02-05",
+        "2018-10-09",
+        "2019-05-13",
+        "2019-08-01",
+        "2019-10-02",
+        "2020-02-25",
+        "2021-11-26",
+        "2022-01-21",
+        "2022-04-26",
+        "2022-09-16",
+        "2023-03-09",
+        "2023-09-21",
+        "2024-12-18",
+        "2025-03-04",
+        "2025-11-18",
+        "2026-02-05"
+      ]
+    },
+    "month": {
+      "name": "November",
+      "spx": {
+        "years": 36,
+        "up": 27,
+        "pct_up": 75,
+        "avg_return": 2.2,
+        "since": 1990
+      },
+      "ndx": {
+        "years": 36,
+        "up": 25,
+        "pct_up": 69,
+        "avg_return": 2.9,
+        "since": 1990
+      }
+    },
+    "next_month": {
+      "name": "December",
+      "spx": {
+        "years": 36,
+        "up": 26,
+        "pct_up": 72,
+        "avg_return": 1.2,
+        "since": 1990
+      },
+      "ndx": {
+        "years": 36,
+        "up": 19,
+        "pct_up": 53,
+        "avg_return": 1.4,
+        "since": 1990
+      }
+    }
+  }
+}
