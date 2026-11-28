@@ -1,6 +1,6 @@
 {
   "version": "0.2-beta",
-  "updated_utc": "2026-11-28T19:07Z",
+  "updated_utc": "2026-11-28T19:18Z",
   "date": "2026-11-27",
   "score": 6,
   "rating": "Extreme fear",
@@ -62,8 +62,8 @@
     },
     {
       "key": "breadth",
-      "name": "Generals meter",
-      "description": "Equal-weight vs cap-weight S&P 500. Shown for context, not in the score",
+      "name": "Equal weight vs mega caps",
+      "description": "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score",
       "weight": 0.0,
       "score": 100,
       "rating": "Extreme greed"
