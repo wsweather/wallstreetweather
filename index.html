@@ -136,7 +136,7 @@
   <footer>
     <strong>How the Pulse Index works.</strong> Six public inputs (S&amp;P 500 and Nasdaq-100 momentum, VIX, the VIX term structure, junk bonds vs Treasuries
     and stocks vs Treasuries) are each ranked against their own last three years and combined into one 0–100 score. The VIX term structure counts double and
-    Nasdaq-100 momentum 1.5 times, because they tracked past market bottoms best in a 2003–2026 test. The generals meter (equal-weight vs cap-weight stocks) is shown for context only.
+    Nasdaq-100 momentum 1.5 times, because they tracked past market bottoms best in a 2003–2026 test.
     0–24 extreme fear · 25–44 fear · 45–55 neutral · 56–75 greed · 76–100 extreme greed.<br>
     Data: Yahoo Finance. Version 0.1 beta. Not investment advice.
   </footer>
@@ -221,9 +221,9 @@ async function load() {
   }
 
   const inp = document.getElementById('inputs');
-  latest.inputs.forEach(i => inp.appendChild(el('div', { className: 'tile', title: i.description, style: i.weight === 0 ? 'opacity:.75;border:1px dashed var(--line)' : '' },
+  latest.inputs.filter(i => i.weight !== 0).forEach(i => inp.appendChild(el('div', { className: 'tile', title: i.description },
     `<span style="font-size:13px;color:var(--soft);min-height:34px">${i.name}</span>
-     <span style="font-size:11px;color:var(--muted)">${i.weight === 0 ? 'Context only, not in score' : i.weight > 1 ? 'Weight ×' + i.weight : 'Weight ×1'}</span>
+     <span style="font-size:11px;color:var(--muted)">Weight ×${i.weight}</span>
      <div class="bar"><div style="width:${i.score ?? 0}%;background:${color(i.score)}"></div></div>
      <span style="font-size:13px;font-weight:600;color:${textColor(i.score)}">${i.score == null ? 'No data' : i.score + ' · ' + i.rating}</span>`)));
 

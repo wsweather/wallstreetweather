@@ -55,7 +55,7 @@ INPUTS = [
     ("term", "VIX term structure", "30-day vs 3-month volatility; inverted = panic", True, 2.0),
     ("credit", "Junk bonds vs Treasuries", "Are investors still buying risky bonds?", True, 1.0),
     ("safe_haven", "Stocks vs bonds", "20-day stock return minus Treasury return", False, 1.0),
-    ("breadth", "Generals meter", "Equal-weight vs cap-weight S&P 500. Shown for context, not in the score", False, 0.0),
+    ("breadth", "Equal weight vs mega caps", "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score", False, 0.0),
 ]
 
 
