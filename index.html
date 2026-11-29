@@ -24,6 +24,10 @@
   .muted strong { color:var(--soft); }
   .grid { display:grid; gap:12px; }
   .tile svg { flex-shrink:0; }
+  @media (max-width:600px) {
+    #sitetitle { font-size:21px !important; letter-spacing:.5px !important; }
+    #logo svg { width:32px; height:32px; }
+  }
   @media (max-width:420px) { .heroline { flex-wrap:wrap; } }
   .tile { background:var(--tile); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; }
   .label { font-size:12px; font-weight:600; letter-spacing:.5px; }
@@ -59,18 +63,18 @@
     <div style="display:flex;align-items:center;gap:14px">
       <span id="logo"></span>
       <div>
-        <h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:1px;line-height:1.1">WALL STREET WEATHER</h1>
-        <div class="muted">US stock market sentiment · updated after every close</div>
+        <h1 id="sitetitle" style="margin:0;white-space:nowrap;font-size:30px;font-weight:700;letter-spacing:1px;line-height:1.1">WALL STREET WEATHER</h1>
+        <div class="muted" id="sitesub">US stock market sentiment · updated after every close</div>
       </div>
     </div>
   </header>
 
   <div class="row">
     <section class="card" id="herocard" style="flex:999 1 560px">
-      <div class="head"><h2>Current conditions</h2><span class="muted" id="date"></span></div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:28px">
+      <div class="head" id="herohead"><h2>Current conditions</h2><span class="muted" id="date"></span></div>
+      <div class="herobody" style="display:flex;flex-wrap:wrap;align-items:center;gap:28px">
         <svg viewBox="-12 -10 344 192" width="330" height="184" style="max-width:100%;height:auto" role="img" id="gauge" aria-label="Wall Street Weather gauge"></svg>
-        <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:12px">
+        <div class="herotext" style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:12px">
           <div class="heroline" style="display:flex;align-items:center;gap:14px">
             <span id="bigicon" style="flex-shrink:0"></span>
             <span class="num" id="score" style="font-size:88px;font-weight:700;line-height:.9;flex-shrink:0">–</span>
