@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Market Weather · US stock market sentiment</title>
-<meta name="description" content="Market Weather: the US stock market's mood as a daily weather report, from storm (fear) to heatwave (greed). Updated after every close.">
+<title>Wall Street Weather · US stock market sentiment</title>
+<meta name="description" content="Wall Street Weather: the US stock market's mood as a daily weather report, from storm (fear) to heatwave (greed). Updated after every close.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 15.5h11a3.5 3.5 0 0 0 .4-7A5.5 5.5 0 0 0 7.3 8 3.8 3.8 0 0 0 6.5 15.5z' stroke='%23C9D0DB' stroke-width='1.8'/%3E%3Cpath d='M12.8 16.5l-2.3 3.2h2.6l-1.6 3' stroke='%23F5C342' stroke-width='1.8'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -56,7 +56,7 @@
     <div style="display:flex;align-items:center;gap:14px">
       <span id="logo"></span>
       <div>
-        <h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:1px;line-height:1.1">MARKET WEATHER</h1>
+        <h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:1px;line-height:1.1">WALL STREET WEATHER</h1>
         <div class="muted">US stock market sentiment · updated after every close</div>
       </div>
     </div>
@@ -67,7 +67,7 @@
     <section class="card" id="herocard" style="flex:999 1 560px">
       <div class="head"><h2>Current conditions</h2><span class="muted" id="date"></span></div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:28px">
-        <svg viewBox="-12 -10 344 192" width="330" height="184" style="max-width:100%;height:auto" role="img" id="gauge" aria-label="Market Weather gauge"></svg>
+        <svg viewBox="-12 -10 344 192" width="330" height="184" style="max-width:100%;height:auto" role="img" id="gauge" aria-label="Wall Street Weather gauge"></svg>
         <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
             <span id="bigicon"></span>
@@ -90,7 +90,7 @@
         <h2>Last 30 sessions</h2>
         <div id="trend" style="font-size:14px;font-weight:600"></div>
       </div>
-      <div class="chart" id="chart" role="img" aria-label="Market Weather over the last 30 sessions">
+      <div class="chart" id="chart" role="img" aria-label="Wall Street Weather over the last 30 sessions">
         <div class="guide" style="bottom:100%"><span>100°</span></div>
         <div class="guide" style="bottom:75%"><span>75°</span></div>
         <div class="guide" style="bottom:50%"><span>50°</span></div>
@@ -111,7 +111,7 @@
   <section class="card">
     <div class="head" style="align-items:center">
       <div>
-        <h2 style="font-size:22px;font-weight:700;color:var(--text)">Market Weather almanac</h2>
+        <h2 style="font-size:22px;font-weight:700;color:var(--text)">Wall Street Weather almanac</h2>
         <div class="muted">Every trading day since 2003, colored by its weather. Weeks run left to right; Monday to Friday top to bottom.</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
@@ -161,7 +161,7 @@
   </section>
 
   <footer>
-    <strong>How Market Weather works.</strong> Six public market signals (S&amp;P 500 and Nasdaq-100 momentum, the VIX, the VIX term structure, junk bonds vs Treasuries
+    <strong>How Wall Street Weather works.</strong> Six public market signals (S&amp;P 500 and Nasdaq-100 momentum, the VIX, the VIX term structure, junk bonds vs Treasuries
     and stocks vs Treasuries) are each ranked against their own last three years and combined into one 0–100° reading. The VIX term structure counts double and
     Nasdaq-100 momentum 1.5 times, because they tracked past market bottoms best in a 2003–2026 test.
     Storm 0–24° · Rain 25–44° · Clear 45–55° · Sunshine 56–75° · Heatwave 76–100°.<br>
