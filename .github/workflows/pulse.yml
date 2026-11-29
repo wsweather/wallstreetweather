@@ -1,4 +1,4 @@
-name: Update PULSE
+name: Update Wall Street Weather
 
 on:
   schedule:
