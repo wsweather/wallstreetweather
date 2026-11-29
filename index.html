@@ -24,6 +24,7 @@
   .muted strong { color:var(--soft); }
   .grid { display:grid; gap:12px; }
   .tile svg { flex-shrink:0; }
+  @media (max-width:420px) { .heroline { flex-wrap:wrap; } }
   .tile { background:var(--tile); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; }
   .label { font-size:12px; font-weight:600; letter-spacing:.5px; }
   .chart { position:relative; height:220px; margin:10px 0 0 38px; }
@@ -70,15 +71,15 @@
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:28px">
         <svg viewBox="-12 -10 344 192" width="330" height="184" style="max-width:100%;height:auto" role="img" id="gauge" aria-label="Wall Street Weather gauge"></svg>
         <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:12px">
-          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-            <span id="bigicon"></span>
-            <span class="num" id="score" style="font-size:96px;font-weight:700;line-height:.9">–</span>
-            <div style="display:flex;flex-direction:column;gap:2px">
-              <span class="num" id="cond" style="font-size:34px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:1px">&nbsp;</span>
-              <span class="num" id="mood" style="font-size:20px;font-weight:600;line-height:1.2;text-transform:uppercase;letter-spacing:2px;color:var(--soft)"></span>
-              <span id="daychg" style="font-size:14px;font-weight:600;margin-top:4px"></span>
+          <div class="heroline" style="display:flex;align-items:center;gap:14px">
+            <span id="bigicon" style="flex-shrink:0"></span>
+            <span class="num" id="score" style="font-size:88px;font-weight:700;line-height:.9;flex-shrink:0">–</span>
+            <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+              <span class="num" id="cond" style="font-size:30px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap">&nbsp;</span>
+              <span class="num" id="mood" style="font-size:17px;font-weight:600;line-height:1.2;text-transform:uppercase;letter-spacing:1.5px;color:var(--soft)"></span>
             </div>
           </div>
+          <span id="daychg" style="font-size:15px;font-weight:600"></span>
           <div id="turn"></div>
           <p id="explain" style="margin:0;font-size:15px;line-height:1.55;color:var(--soft)"></p>
         </div>
@@ -247,7 +248,7 @@ async function load() {
   document.getElementById('logo').innerHTML = icon(c.name, 44, false);
   document.getElementById('ver').textContent = 'Updated ' + latest.updated_utc.slice(0, 16).replace('T', ' ') + ' UTC · method v' + latest.version.split('-')[0] + '.';
   document.getElementById('date').textContent = 'At the close, ' + fmtDate(latest.date, { weekday: 'short' });
-  document.getElementById('bigicon').innerHTML = icon(c.name, 64, true);
+  document.getElementById('bigicon').innerHTML = icon(c.name, 56, true);
   document.getElementById('score').textContent = s + '°';
   const cn = document.getElementById('cond'); cn.textContent = c.name; cn.style.color = textCol(c);
   document.getElementById('mood').textContent = c.mood;
