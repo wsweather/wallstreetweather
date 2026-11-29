@@ -20,7 +20,7 @@ Every weekday after the US close, Wall Street Weather reads six market signals a
 2. **Nasdaq-100 momentum**: the same for tech
 3. **Volatility (VIX)**: how nervous options traders are
 4. **VIX term structure**: short-term fear compared to 3-month fear (VIX vs VIX3M)
-5. **Credit appetite**: high-yield bonds compared to Treasuries (HYG vs IEF)
+5. **Credit appetite**: high-yield bonds compared to similar-maturity Treasuries (HYG vs IEI)
 6. **Safe-haven demand**: stocks compared to bonds
 
 Each signal is ranked against its own last three years, and the weighted mix gives the day's temperature.
