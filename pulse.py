@@ -37,9 +37,10 @@ YAHOO = {
     "rsp": "RSP",     # S&P 500 equal-weight ETF
     "ief": "IEF",     # 7-10 year Treasury ETF
     "hyg": "HYG",     # high-yield (junk) bond ETF, for the credit input
+    "iei": "IEI",     # 3-7 year Treasury ETF: similar duration to HYG, so credit is not a rates bet
 }
 # FRED does not answer requests from GitHub's servers, so it is switched off.
-# To use the FRED high-yield spread instead of HYG vs IEF, uncomment the line below.
+# To use the FRED high-yield spread instead of HYG vs IEI, uncomment the line below.
 FRED = {
     # "hy_oas": "BAMLH0A0HYM2",  # high-yield bond spread over Treasuries
 }
@@ -133,7 +134,7 @@ def build_inputs(raw):
     vix, vix3m = get("vix"), get("vix3m")
     spy, rsp, ief = get("spy"), get("rsp"), get("ief")
     hy = get("hy_oas")
-    hyg = get("hyg")
+    hyg, iei = get("hyg"), get("iei")
 
     rawin = pd.DataFrame(index=days)
     rawin["mom_spx"] = spx / spx.rolling(125).mean() - 1
@@ -144,9 +145,11 @@ def build_inputs(raw):
         rawin["credit"] = hy                      # FRED spread: wide = fear
         credit_source = "FRED high-yield spread"
     else:
-        rel = hyg / ief                           # backup: junk bonds vs Treasuries
+        # v0.3: junk bonds vs 3-7y Treasuries (matched duration, so rate moves cancel out).
+        # v0.2 used IEF (7-10y), which mixed in interest-rate moves the safe-haven input already covers.
+        rel = hyg / iei
         rawin["credit"] = -(rel / rel.rolling(50).mean() - 1)   # junk lagging = fear
-        credit_source = "HYG vs IEF"
+        credit_source = "HYG vs IEI"
     print(f"     credit input: {credit_source}")
     rawin["safe_haven"] = spy.pct_change(20) - ief.pct_change(20)
     ratio = rsp / spy
@@ -267,7 +270,7 @@ def main():
         })
 
     latest = {
-        "version": "0.2-beta",
+        "version": "0.3",
         "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "date": today.strftime("%Y-%m-%d"),
         "score": round(score),
