@@ -60,7 +60,6 @@
         <div class="muted">US stock market sentiment · updated after every close</div>
       </div>
     </div>
-    <div class="muted" id="updated">Loading…</div>
   </header>
 
   <div class="row">
@@ -239,8 +238,7 @@ async function load() {
   }
   const s = latest.score, c = condOf(s);
   document.getElementById('logo').innerHTML = icon(c.name, 44, false);
-  document.getElementById('updated').textContent = 'v' + latest.version.replace('-', ' ');
-  document.getElementById('ver').textContent = 'Version ' + latest.version.replace('-', ' ') + ', updated ' + latest.updated_utc.replace('T', ' ').replace('Z', ' UTC') + '.';
+  document.getElementById('ver').textContent = 'Updated ' + latest.updated_utc.slice(0, 16).replace('T', ' ') + ' UTC · method v' + latest.version.split('-')[0] + '.';
   document.getElementById('date').textContent = 'At the close, ' + fmtDate(latest.date, { weekday: 'short' });
   document.getElementById('bigicon').innerHTML = icon(c.name, 64, true);
   document.getElementById('score').textContent = s + '°';
