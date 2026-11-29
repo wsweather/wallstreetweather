@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wall Street Weather · US stock market sentiment</title>
-<meta name="description" content="Wall Street Weather: the US stock market's mood as a daily weather report, from storm (fear) to heatwave (greed). Updated after every close.">
+<meta name="description" content="Wall Street Weather: the US stock market's mood as a daily weather report, from storm (fear) to heat (greed). Updated after every close.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 15.5h11a3.5 3.5 0 0 0 .4-7A5.5 5.5 0 0 0 7.3 8 3.8 3.8 0 0 0 6.5 15.5z' stroke='%23C9D0DB' stroke-width='1.8'/%3E%3Cpath d='M12.8 16.5l-2.3 3.2h2.6l-1.6 3' stroke='%23F5C342' stroke-width='1.8'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -82,7 +82,7 @@
         </div>
       </div>
       <div class="grid" id="compare" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"></div>
-      <div class="muted"><strong>What is this:</strong> a daily weather report for the stock market's mood, from storm (fear) to heatwave (greed), built from six market signals. It describes today's conditions, not where prices go next.</div>
+      <div class="muted"><strong>What is this:</strong> a daily weather report for the stock market's mood, from storm (fear) to heat (greed), built from six market signals. It describes today's conditions, not where prices go next.</div>
     </section>
 
     <section class="card" id="histcard" style="flex:1 1 340px">
@@ -164,7 +164,7 @@
     <strong>How Wall Street Weather works.</strong> Six public market signals (S&amp;P 500 and Nasdaq-100 momentum, the VIX, the VIX term structure, junk bonds vs Treasuries
     and stocks vs Treasuries) are each ranked against their own last three years and combined into one 0–100° reading. The VIX term structure counts double and
     Nasdaq-100 momentum 1.5 times, because they tracked past market bottoms best in a 2003–2026 test.
-    Storm 0–24° · Rain 25–44° · Clear 45–55° · Sunshine 56–75° · Heatwave 76–100°.<br>
+    Storm 0–24° · Rain 25–44° · Clear 45–55° · Sunshine 56–75° · Heat 76–100°.<br>
     Data: Yahoo Finance. <span id="ver"></span> Not investment advice.
   </footer>
 </div>
@@ -179,8 +179,8 @@ const COND = [
     text: 'Clear skies and calm air. Neither fear nor greed is in charge right now.' },
   { name: 'Sunshine', max: 75, color: 'var(--sun)', hex: '#F5C342', mood: 'greed',
     text: 'Sunshine on the market. Investors are confident and buying. Momentum is strong and volatility is low.' },
-  { name: 'Heatwave', max: 100, color: 'var(--heat)', hex: '#F0642E', mood: 'extreme greed',
-    text: 'A heatwave. Investors are euphoric and prices have run up. Few are protecting themselves.' }
+  { name: 'Heat', max: 100, color: 'var(--heat)', hex: '#F0642E', mood: 'extreme greed',
+    text: 'Heat on the market. Investors are euphoric and prices have run up. Few are protecting themselves.' }
 ];
 const condOf = v => COND.find(c => Math.round(v) <= c.max) || COND[4];
 const textCol = c => c.color;
