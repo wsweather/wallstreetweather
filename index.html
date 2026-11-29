@@ -82,7 +82,7 @@
         </div>
       </div>
       <div class="grid" id="compare" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"></div>
-      <div class="muted"><strong>What is this:</strong> a daily weather report for the stock market's mood, from storm (fear) to heat (greed), built from six market signals. It describes today's conditions, not where prices go next.</div>
+      <div class="muted" id="whatis"><strong>What is this:</strong> a daily weather report for the stock market's mood, from storm (fear) to heat (greed), built from six market signals. It describes today's conditions, not where prices go next.</div>
     </section>
 
     <section class="card" id="histcard" style="flex:1 1 340px">
@@ -90,16 +90,18 @@
         <h2>Last 30 sessions</h2>
         <div id="trend" style="font-size:14px;font-weight:600"></div>
       </div>
-      <div class="chart" id="chart" role="img" aria-label="Wall Street Weather over the last 30 sessions">
+      <div class="chart" id="chart" role="img" aria-label="Wall Street Weather over the last 30 sessions" style="height:90px">
         <div class="guide" style="bottom:100%"><span>100°</span></div>
-        <div class="guide" style="bottom:75%"><span>75°</span></div>
         <div class="guide" style="bottom:50%"><span>50°</span></div>
-        <div class="guide" style="bottom:25%"><span>25°</span></div>
         <div class="guide" style="bottom:0;border-top-style:solid"><span>0°</span></div>
         <div class="bars" id="bars"></div>
         <div class="tip" id="tip"></div>
       </div>
-      <div class="muted">Hover or tap a bar to see that day's weather.</div>
+      <div class="head" style="margin-top:6px;align-items:baseline">
+        <h2 style="font-size:16px">Weekly average</h2>
+        <span class="muted" id="wsub">26 weeks</span>
+      </div>
+      <div id="wline" role="img" aria-label="Weekly average reading over the last 26 weeks" style="position:relative;height:150px"></div>
     </section>
   </div>
 
@@ -272,10 +274,33 @@ async function load() {
     b.addEventListener('mouseleave', () => { tip.style.display = 'none'; b.classList.remove('on'); });
     bars.appendChild(b);
   });
+  // Weekly average line (last 26 weeks)
+  const weeks = [];
+  hist.forEach(p => {
+    const dt = new Date(p.d + 'T12:00:00Z'), mon = new Date(dt.getTime() - ((dt.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
+    const w = weeks[weeks.length - 1];
+    if (w && w.mon === mon) { w.sum += p.s; w.n++; } else weeks.push({ mon, sum: p.s, n: 1 });
+  });
+  const wk = weeks.slice(-26).map(w => ({ mon: w.mon, v: w.sum / w.n }));
+  const drawLine = () => {
+    const box = document.getElementById('wline'), W = box.clientWidth, H = box.clientHeight, L = 38, T = 8, B = 20, R = 8;
+    const x = i => L + (W - L - R) * i / (wk.length - 1), y = v => T + (H - T - B) * (1 - v / 100);
+    let g = '';
+    [0, 50, 100].forEach(v => { g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#263041" stroke-dasharray="${v ? '3 3' : ''}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#9AA3B2">${v}°</text>`; });
+    let segs = '';
+    for (let i = 1; i < wk.length; i++) segs += `<line x1="${x(i - 1).toFixed(1)}" y1="${y(wk[i - 1].v).toFixed(1)}" x2="${x(i).toFixed(1)}" y2="${y(wk[i].v).toFixed(1)}" stroke="${condOf((wk[i - 1].v + wk[i].v) / 2).hex}" stroke-width="3" stroke-linecap="round"/>`;
+    const area = `<path d="M${x(0)} ${y(0)} ` + wk.map((w, i) => `L${x(i).toFixed(1)} ${y(w.v).toFixed(1)}`).join(' ') + ` L${x(wk.length - 1)} ${y(0)} Z" fill="#E8ECF2" opacity=".05"/>`;
+    const dots = wk.map((w, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(w.v).toFixed(1)}" r="${i === wk.length - 1 ? 5 : 3}" fill="${condOf(w.v).hex}"><title>Week of ${fmtDate(w.mon)}: ${Math.round(w.v)}° · ${condOf(w.v).name}</title></circle>`).join('');
+    const lab = (i, a) => `<text x="${x(i)}" y="${H - 4}" text-anchor="${a}" font-size="11" fill="#9AA3B2">${new Date(wk[i].mon + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</text>`;
+    box.innerHTML = `<svg width="${W}" height="${H}" style="display:block">${g}${area}${segs}${dots}${lab(0, 'start')}${lab(wk.length - 1, 'end')}</svg>`;
+    const lastW = wk[wk.length - 1], c4 = wk[wk.length - 5];
+    if (c4) { const d = Math.round(lastW.v - c4.v); document.getElementById('wsub').textContent = `${d >= 0 ? '+' : ''}${d}° vs 4 weeks ago`; }
+  };
   const fitChart = () => {
     const hero = document.getElementById('herocard').getBoundingClientRect(), side = document.getElementById('histcard').getBoundingClientRect();
-    const tiles = document.getElementById('compare').getBoundingClientRect(), top = chart.getBoundingClientRect().top;
-    chart.style.height = (Math.abs(hero.top - side.top) < 4 ? Math.max(180, tiles.bottom - top) : 220) + 'px';
+    const heroEnd = document.getElementById('whatis').getBoundingClientRect(), wl = document.getElementById('wline');
+    wl.style.height = (Math.abs(hero.top - side.top) < 4 ? Math.max(110, heroEnd.bottom - wl.getBoundingClientRect().top) : 160) + 'px';
+    drawLine();
   };
   fitChart(); window.addEventListener('resize', fitChart);
   if (document.fonts) document.fonts.ready.then(fitChart);
