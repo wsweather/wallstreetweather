@@ -1,4 +1,4 @@
 # pulse
-The Pulse Index of US Markets
+Wall Street Weather
 
 https://thepulseindex.github.io/pulse/
