@@ -39,4 +39,4 @@ Follow the daily report on X: [@WSWeatherApp](https://x.com/WSWeatherApp)
 
 ---
 
-🌦️ **See today's weather:** https://wsweather.github.io/wallstreetweather
+🌦️ **See today's weather:** https://wsweather.app/
