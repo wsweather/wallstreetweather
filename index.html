@@ -41,6 +41,11 @@
   .cal > div.hit > div { cursor:pointer; }
   .cal > div.on > div { outline:2px solid var(--text); outline-offset:1px; }
   .cal.focus > div:not(.inmonth) > div { opacity:.22; }
+  .mavg { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px; }
+  @media (max-width:899px) { .mavg { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+  @media (max-width:479px) { .mavg { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .mavg > div { display:flex; flex-direction:column; gap:6px; transition:opacity .15s; cursor:default; }
+  .mavg.focus > div:not(.inmonth) { opacity:.3; }
   @media (max-width:699px) { #calinfo { order:3; flex-basis:100%; text-align:left !important; margin:4px 0 0 !important; } }
   footer { font-size:12px; color:var(--muted); line-height:1.6; }
   a { color:var(--sun); }
@@ -116,7 +121,7 @@
         <div class="muted">Every trading day since 2003, colored by its weather.</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span id="calinfo" style="font-size:14px;color:var(--soft);margin-right:14px;text-align:right">Hover or tap a day or month to see its weather.</span>
+        <span id="calinfo" style="font-size:14px;color:var(--soft);margin-right:14px;text-align:right">Hover or tap a day or week to see its weather.</span>
         <button class="navbtn" id="yprev" aria-label="Previous year">‹</button>
         <span class="num" id="year" style="font-size:28px;font-weight:700;min-width:76px;text-align:center"></span>
         <button class="navbtn" id="ynext" aria-label="Next year">›</button>
@@ -132,10 +137,14 @@
           <div class="cal" id="months" role="img" aria-label="Daily market weather, one column per week"></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:18px">
-          <div style="width:30px;font-size:11px;line-height:1.3;color:var(--muted);display:flex;align-items:center">Month avg</div>
-          <div id="ribbon" role="img" aria-label="Monthly average reading through the year" style="position:relative;width:1060px;height:96px"></div>
+          <div style="width:30px;font-size:11px;line-height:1.3;color:var(--muted);display:flex;align-items:center">Weekly avg</div>
+          <div id="ribbon" role="img" aria-label="Weekly average reading through the year" style="position:relative;width:1060px;height:80px"></div>
         </div>
       </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:16px">
+      <span style="font-size:14px;color:var(--text);font-weight:600">Monthly averages</span>
+      <div class="mavg" id="mavg"></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:center;border-top:1px solid var(--line);padding-top:16px">
       <div style="flex:1 1 480px;display:flex;flex-direction:column;gap:10px">
@@ -346,27 +355,27 @@ async function load() {
   const iso = dt => dt.toISOString().slice(0, 10);
   function yearClose(y) { const xs = hist.filter(p => +p.d.slice(0, 4) === y && p.n != null); return xs.length ? xs[xs.length - 1].n : null; }
   function focusMonth(m) {
-    ['months'].forEach(id => {
+    ['months', 'mavg'].forEach(id => {
       const w = document.getElementById(id); w.classList.add('focus');
       w.querySelectorAll('.inmonth').forEach(y => y.classList.remove('inmonth'));
       w.querySelectorAll(`[data-m="${m}"]`).forEach(y => y.classList.add('inmonth'));
     });
   }
   function clearFocus() {
-    ['months'].forEach(id => { const w = document.getElementById(id); w.classList.remove('focus'); w.querySelectorAll('.inmonth').forEach(y => y.classList.remove('inmonth')); });
+    ['months', 'mavg'].forEach(id => { const w = document.getElementById(id); w.classList.remove('focus'); w.querySelectorAll('.inmonth').forEach(y => y.classList.remove('inmonth')); });
     if (active) active.classList.remove('on');
   }
-  // Monthly average line: one point per month, centred under its days, smooth curve
-  function drawRibbon(start, msum, mcnt) {
-    const box = document.getElementById('ribbon'), W = 1060, H = 96, T = 26, B = 8, info = document.getElementById('calinfo');
+  // Weekly average line: one point per calendar column (week), smooth curve
+  function drawRibbon(start) {
+    const box = document.getElementById('ribbon'), W = 1060, H = 80, T = 10, B = 8, info = document.getElementById('calinfo');
     const y = v => T + (H - T - B) * (1 - v / 100);
-    const xs = Array.from({ length: 12 }, () => []);
-    for (let d = new Date(Date.UTC(year, 0, 1)); d.getUTCFullYear() === year; d = new Date(d.getTime() + 86400000)) {
-      const off = Math.round((d - start) / 86400000), k = off % 7;
-      if (k < 5) xs[d.getUTCMonth()].push(Math.floor(off / 7) * 20 + 10);
-    }
-    const pts = [];
-    for (let m = 0; m < 12; m++) if (mcnt[m]) pts.push({ m, v: msum[m] / mcnt[m], n: mcnt[m], x: xs[m].reduce((a, b) => a + b, 0) / xs[m].length });
+    const wk = {};
+    hist.forEach(p => {
+      if (+p.d.slice(0, 4) !== year) return;
+      const off = Math.round((new Date(p.d + 'T00:00:00Z') - start) / 86400000), w = Math.floor(off / 7);
+      (wk[w] = wk[w] || { w, sum: 0, n: 0, first: p.d }).sum += p.s; wk[w].n++;
+    });
+    const pts = Object.values(wk).sort((a, b) => a.w - b.w).map(q => ({ ...q, v: q.sum / q.n, x: q.w * 20 + 10 }));
     if (!pts.length) { box.innerHTML = ''; return; }
     pts.forEach(q => q.y = y(q.v));
     let defs = '', lines = '';
@@ -379,28 +388,28 @@ async function load() {
     }
     const area = pts.length > 1 ? `<path d="M${pts[0].x} ${y(0)} L${pts[0].x} ${pts[0].y.toFixed(1)} ` + pts.slice(0, -1).map(q => q.seg).join(' ') + ` L${pts[pts.length - 1].x} ${y(0)} Z" fill="#E8ECF2" opacity=".05"/>` : '';
     const g = [0, 50].map(v => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#263041" stroke-dasharray="${v ? '3 3' : ''}"/>`).join('');
-    const dots = pts.map(q => { const c = condOf(q.v); return `<circle data-m="${q.m}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="4.5" fill="${c.hex}" stroke="#E8ECF2" stroke-width="0"/><text x="${q.x.toFixed(1)}" y="${(q.y - 11).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="${textCol(c)}">${Math.round(q.v)}°</text>`; }).join('');
-    const hits = pts.map((q, i) => { const l = i ? (pts[i - 1].x + q.x) / 2 : 0, r = i < pts.length - 1 ? (q.x + pts[i + 1].x) / 2 : W; return `<rect data-i="${i}" x="${l}" y="0" width="${r - l}" height="${H}" fill="transparent" style="cursor:pointer"/>`; }).join('');
-    box.innerHTML = `<svg width="${W}" height="${H}" style="display:block"><defs>${defs}</defs>${g}${area}${lines}${dots}${hits}</svg>`;
-    const svg = box.querySelector('svg');
-    const off = () => svg.querySelectorAll('circle').forEach(c => c.setAttribute('stroke-width', '0'));
+    const last = pts[pts.length - 1];
+    const hits = pts.map((q, i) => `<rect data-i="${i}" x="${q.w * 20}" y="0" width="20" height="${H}" fill="transparent" style="cursor:pointer"/>`).join('');
+    box.innerHTML = `<svg width="${W}" height="${H}" style="display:block"><defs>${defs}</defs>${g}${area}${lines}<circle cx="${last.x}" cy="${last.y.toFixed(1)}" r="4" fill="${condOf(last.v).hex}"/><line id="rcur" y1="0" y2="${H}" stroke="#E8ECF2" opacity="0"/><circle id="rdot" r="5" fill="none" stroke="#E8ECF2" stroke-width="2" opacity="0"/>${hits}</svg>`;
+    const svg = box.querySelector('svg'), cur = svg.querySelector('#rcur'), dot = svg.querySelector('#rdot');
     svg.querySelectorAll('rect[data-i]').forEach(r => {
       const q = pts[+r.dataset.i], c = condOf(q.v);
       const show = () => {
-        off(); svg.querySelector(`circle[data-m="${q.m}"]`).setAttribute('stroke-width', '2');
-        info.textContent = `${new Date(Date.UTC(year, q.m, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · average ${Math.round(q.v)}° · ${c.name} · ${q.n} trading days`;
-        focusMonth(q.m);
+        cur.setAttribute('x1', q.x); cur.setAttribute('x2', q.x); cur.setAttribute('opacity', '.3');
+        dot.setAttribute('cx', q.x); dot.setAttribute('cy', q.y); dot.setAttribute('opacity', '1');
+        info.textContent = `Week of ${fmtDate(q.first)} · average ${Math.round(q.v)}° · ${c.name}`;
+        focusMonth(+q.first.slice(5, 7) - 1);
       };
       r.addEventListener('mouseenter', show); r.addEventListener('click', show);
     });
-    svg.addEventListener('mouseleave', () => { off(); clearFocus(); });
+    svg.addEventListener('mouseleave', () => { cur.setAttribute('opacity', '0'); dot.setAttribute('opacity', '0'); clearFocus(); });
   }
   function drawYear() {
     document.getElementById('year').textContent = year;
     document.getElementById('yprev').disabled = year === years[0];
     document.getElementById('ynext').disabled = year === years[years.length - 1];
     const wrapEl = document.getElementById('months'), info = document.getElementById('calinfo');
-    wrapEl.innerHTML = ''; wrapEl.classList.remove('focus'); info.textContent = 'Hover or tap a day or month to see its weather.';
+    wrapEl.innerHTML = ''; wrapEl.classList.remove('focus'); info.textContent = 'Hover or tap a day or week to see its weather.';
     const counts = Object.fromEntries(COND.map(x => [x.name, 0]));
     const DAY = 86400000;
     const labels = document.getElementById('mlabels'); labels.innerHTML = '';
@@ -430,11 +439,22 @@ async function load() {
       };
       cell.addEventListener('mouseenter', show); cell.addEventListener('click', show);
     }
+    // Monthly averages
+    const ma = document.getElementById('mavg'); ma.innerHTML = '';
+    for (let m = 0; m < 12; m++) {
+      const name = new Date(Date.UTC(year, m, 1)).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+      if (!mcnt[m]) { ma.appendChild(el('div', { 'data-m': m }, `<span class="muted">${name}</span><div style="height:8px;border-radius:4px;box-shadow:inset 0 0 0 1px #2E3A4E"></div><span class="muted">–</span>`)); continue; }
+      const avg = Math.round(msum[m] / mcnt[m]), ac = condOf(avg);
+      const box = el('div', {}, `<span class="muted">${name}</span><div style="height:8px;border-radius:4px;background:${ac.color}"></div><span style="font-size:14px;color:var(--soft)"><strong style="color:var(--text)">${avg}°</strong> <span style="font-size:12px;color:${textCol(ac)}">${ac.name}</span></span>`);
+      box.dataset.m = m;
+      box.addEventListener('mouseenter', () => { focusMonth(m); info.textContent = `${new Date(Date.UTC(year, m, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · average ${avg}° · ${ac.name} · ${mcnt[m]} trading days`; });
+      ma.appendChild(box);
+    }
     const total = Object.values(counts).reduce((a, b) => a + b, 0), partial = year === +lastDate.slice(0, 4);
     document.getElementById('yearline').innerHTML = `<strong style="color:var(--text)">${year} in weather</strong> · ${total} trading days${partial ? ' so far' : ''}`;
     document.getElementById('mixbar').innerHTML = COND.map(x => `<div style="height:14px;background:${x.color};width:${100 * counts[x.name] / Math.max(1, total)}%"></div>`).join('');
     document.getElementById('mixlegend').innerHTML = COND.map(x => `<span style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)"><span style="width:10px;height:10px;border-radius:3px;background:${x.color}"></span>${x.name} <strong style="color:var(--text)">${counts[x.name]}</strong></span>`).join('');
-    drawRibbon(start, msum, mcnt);
+    drawRibbon(start);
     const sc = document.getElementById('calscroll'); sc.scrollLeft = partial ? sc.scrollWidth : 0;
     const endY = yearClose(year), endPrev = yearClose(year - 1);
     const ch = endY && endPrev ? Math.round((endY / endPrev - 1) * 1000) / 10 : null;
@@ -442,6 +462,7 @@ async function load() {
     const ny = document.getElementById('ndxyear'); ny.textContent = pct(ch); ny.style.color = ch == null ? 'var(--muted)' : ch >= 0 ? 'var(--rain)' : 'var(--heat)';
   }
   document.getElementById('months').addEventListener('mouseleave', clearFocus);
+  document.getElementById('mavg').addEventListener('mouseleave', clearFocus);
 
 
   document.getElementById('yprev').addEventListener('click', () => { year = years[Math.max(0, years.indexOf(year) - 1)]; drawYear(); });
