@@ -278,7 +278,7 @@ def main():
         "previous_close": back(1),
         "week_ago": back(5),
         "month_ago": back(21),
-        "low_30d": round(float(valid.iloc[-21:].min())),
+        "low_30d": round(float(valid.iloc[-30:].min())),   # lowest of the last 30 sessions
         "high_30d": round(float(valid.iloc[-21:].max())),
         "turn": turn_signal(pulse),
         "credit_source": credit_source,

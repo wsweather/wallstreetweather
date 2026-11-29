@@ -275,7 +275,7 @@ async function load() {
   document.getElementById('gauge').setAttribute('aria-label', `Gauge at ${s} degrees, ${c.name}`);
 
   const cmp = document.getElementById('compare');
-  [['Previous close', latest.previous_close], ['1 week ago', latest.week_ago], ['1 month ago', latest.month_ago], ['30-day low', latest.low_30d]].forEach(([l, v]) => {
+  [['Previous close', latest.previous_close], ['1 week ago', latest.week_ago], ['1 month ago', latest.month_ago], ['30-session low', latest.low_30d]].forEach(([l, v]) => {
     if (v == null) return;
     const vc = condOf(v);
     cmp.appendChild(el('div', { className: 'tile' }, `<span class="muted">${l}</span><div style="display:flex;align-items:center;gap:8px">${icon(vc.name, 22, false)}<span style="font-size:18px;font-weight:600">${v}°</span><span style="font-size:13px;color:var(--soft)">${vc.name}</span></div>`));
@@ -289,7 +289,7 @@ async function load() {
     const b = el('div', { style: `height:${Math.max(1, p.s)}%;background:${pc.color}` });
     const show = () => {
       bars.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
-      const chg = prev == null ? '' : ` · ${v - prev >= 0 ? '+' : ''}${v - prev}° vs day before`;
+      const chg = prev == null ? '' : ` · ${v - prev >= 0 ? '+' : ''}${v - prev}° vs previous session`;
       tip.innerHTML = `<strong>${v}° · ${pc.name}</strong><br>${fmtDate(p.d, { weekday: 'short' })}${chg}`;
       tip.style.display = 'block';
       const cr = chart.getBoundingClientRect(), br = b.getBoundingClientRect(), half = tip.offsetWidth / 2;
