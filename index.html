@@ -25,7 +25,6 @@
   .grid { display:grid; gap:12px; }
   .tile svg { flex-shrink:0; }
   @media (max-width:600px) {
-    #sitetitle { font-size:21px !important; letter-spacing:.5px !important; }
     #logo svg { width:32px; height:32px; }
   }
   @media (max-width:420px) { .heroline { flex-wrap:wrap; } }
@@ -60,10 +59,10 @@
 <body>
 <div class="wrap">
   <header class="head" style="align-items:center">
-    <div style="display:flex;align-items:center;gap:14px">
-      <span id="logo"></span>
-      <div>
-        <h1 id="sitetitle" style="margin:0;white-space:nowrap;font-size:30px;font-weight:700;letter-spacing:1px;line-height:1.1">WALL STREET WEATHER</h1>
+    <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:0">
+      <span id="logo" style="flex-shrink:0"></span>
+      <div style="flex:1;min-width:0">
+        <h1 id="sitetitle" style="margin:0;white-space:nowrap;font-size:30px;font-weight:700;letter-spacing:.03em;line-height:1.1">WALL STREET WEATHER</h1>
         <div class="muted" id="sitesub">US stock market sentiment · updated after every close</div>
       </div>
     </div>
@@ -250,6 +249,15 @@ async function load() {
   }
   const s = latest.score, c = condOf(s);
   document.getElementById('logo').innerHTML = icon(c.name, 44, false);
+  // Scale the title so it always fills the header width on phones (max 30px)
+  const fitTitle = () => {
+    const t = document.getElementById('sitetitle'), box = t.parentElement;
+    t.style.fontSize = '100px';
+    const size = Math.min(30, Math.floor(100 * box.clientWidth / t.scrollWidth * 0.99 * 10) / 10);
+    t.style.fontSize = size + 'px';
+  };
+  fitTitle(); window.addEventListener('resize', fitTitle);
+  if (document.fonts) document.fonts.ready.then(fitTitle);
   document.getElementById('ver').textContent = 'Updated ' + latest.updated_utc.slice(0, 16).replace('T', ' ') + ' UTC · method v' + latest.version.split('-')[0] + '.';
   document.getElementById('date').textContent = 'At the close, ' + fmtDate(latest.date, { weekday: 'short' });
   document.getElementById('bigicon').innerHTML = icon(c.name, 56, true);
