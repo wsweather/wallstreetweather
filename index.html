@@ -24,6 +24,9 @@
   .muted strong { color:var(--soft); }
   .grid { display:grid; gap:12px; }
   .tile svg { flex-shrink:0; }
+  .xlink { flex-shrink:0; white-space:nowrap; text-decoration:none; color:var(--text); font-size:14px; font-weight:600; padding:9px 16px; border:1px solid var(--line); border-radius:999px; transition:border-color .15s, color .15s; }
+  .xlink:hover { border-color:var(--sun); color:var(--sun); }
+  @media (max-width:760px) { .xlink { display:none; } }
   @media (max-width:600px) {
     #sitetitle { font-size:21px !important; }
     #logo svg { width:32px; height:32px; }
@@ -70,6 +73,7 @@
         <div class="muted" id="sitesub">US stock market sentiment · updated after every close</div>
       </div>
     </div>
+    <a class="xlink" href="https://x.com/WSWeatherApp" target="_blank" rel="noopener">Daily on X · @WSWeatherApp</a>
   </header>
 
   <div class="row">
@@ -185,7 +189,7 @@
     and stocks vs Treasuries) are each ranked against their own last three years and combined into one 0–100° reading. The VIX term structure counts double and
     Nasdaq-100 momentum 1.5 times, because they tracked past market bottoms best in a 2003–2026 test.
     Storm 0–24° · Rain 25–44° · Clear 45–55° · Sunshine 56–75° · Heat 76–100°.<br>
-    Data: Yahoo Finance. <span id="ver"></span> Not investment advice.
+    Daily report on X: <a href="https://x.com/WSWeatherApp" target="_blank" rel="noopener">@WSWeatherApp</a>. Data: Yahoo Finance. <span id="ver"></span> Not investment advice.
   </footer>
 </div>
 
