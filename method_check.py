@@ -29,7 +29,7 @@ def stats(p, ndx, start=None, end=None):
             ep.append(dt)
             last = i
     epr = x.f63.reindex(ep)
-    return (f"rho {x.p.corr(x.f63, method='spearman'):+.3f} | <10: {len(u10)} days, next 3m {u10.f63.mean():.1f}% "
+    return (f"rho {x.p.rank().corr(x.f63.rank()):+.3f} | <10: {len(u10)} days, next 3m {u10.f63.mean():.1f}% "
             f"up {100 * (u10.f63 > 0).mean():.0f}% | {len(ep)} separate episodes: {epr.mean():.1f}% up {100 * (epr > 0).mean():.0f}% "
             f"| all days {x.f63.mean():.1f}% up {100 * (x.f63 > 0).mean():.0f}%")
 
