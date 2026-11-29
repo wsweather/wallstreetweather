@@ -1,0 +1,23 @@
+name: Method check
+
+on:
+  workflow_dispatch: {}   # run by hand from the Actions tab; changes nothing
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Compare credit inputs
+        run: python method_check.py
