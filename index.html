@@ -41,6 +41,7 @@
   .cal > div.hit > div { cursor:pointer; }
   .cal > div.on > div { outline:2px solid var(--text); outline-offset:1px; }
   .cal.focus > div:not(.inmonth) > div { opacity:.22; }
+  @media (max-width:699px) { #calinfo { order:3; flex-basis:100%; text-align:left !important; margin:4px 0 0 !important; } }
   .mavg { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px; }
   @media (max-width:899px) { .mavg { grid-template-columns:repeat(6,minmax(0,1fr)); } }
   @media (max-width:479px) { .mavg { grid-template-columns:repeat(4,minmax(0,1fr)); } }
@@ -113,13 +114,14 @@
     <div class="grid" id="scale" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"></div>
   </section>
 
-  <section class="card">
+  <section class="card" style="gap:24px">
     <div class="head" style="align-items:center">
       <div>
         <h2 style="font-size:22px;font-weight:700;color:var(--text)">Wall Street Weather almanac</h2>
-        <div class="muted">Every trading day since 2003, colored by its weather. Weeks run left to right; Monday to Friday top to bottom. The line below is the 20-day average, the season.</div>
+        <div class="muted">Every trading day since 2003, colored by its weather.</div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span id="calinfo" style="font-size:14px;color:var(--soft);margin-right:14px;text-align:right">Hover or tap a day to see its weather.</span>
         <button class="navbtn" id="yprev" aria-label="Previous year">‹</button>
         <span class="num" id="year" style="font-size:28px;font-weight:700;min-width:76px;text-align:center"></span>
         <button class="navbtn" id="ynext" aria-label="Next year">›</button>
@@ -134,17 +136,14 @@
           </div>
           <div class="cal" id="months" role="img" aria-label="Daily market weather, one column per week"></div>
         </div>
-        <div style="display:flex;gap:8px;margin-top:10px">
-          <div style="width:30px;position:relative;font-size:11px;color:var(--muted)">
-            <span style="position:absolute;top:0">100°</span><span style="position:absolute;top:29px">50°</span><span style="position:absolute;bottom:0">0°</span>
-          </div>
+        <div style="display:flex;gap:8px;margin-top:18px">
+          <div style="width:30px;font-size:11px;color:var(--muted);display:flex;align-items:center" title="20-day average">Season</div>
           <div id="ribbon" role="img" aria-label="20-day average reading through the year" style="position:relative;width:1060px;height:70px"></div>
         </div>
       </div>
     </div>
-    <div id="calinfo" style="min-height:22px;font-size:14px;color:var(--soft)">Hover or tap a day to see its weather.</div>
     <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:16px">
-      <span style="font-size:14px;color:var(--soft)"><strong style="color:var(--text)">Monthly averages</strong> · average reading of each month's trading days</span>
+      <span style="font-size:14px;color:var(--text);font-weight:600">Monthly averages</span>
       <div class="mavg" id="mavg"></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:center;border-top:1px solid var(--line);padding-top:16px">
@@ -380,7 +379,7 @@ async function load() {
     });
     if (pts.length < 2) { box.innerHTML = ''; return; }
     let g = '';
-    [0, 50, 100].forEach(v => { g += `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#263041" stroke-dasharray="${v ? '3 3' : ''}"/>`; });
+    [0, 50].forEach(v => { g += `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#263041" stroke-dasharray="${v ? '3 3' : ''}"/>`; });
     const area = `<path d="M${pts[0].x} ${y(0)} ` + pts.map(q => `L${q.x.toFixed(1)} ${y(q.v).toFixed(1)}`).join(' ') + ` L${pts[pts.length - 1].x} ${y(0)} Z" fill="#E8ECF2" opacity=".05"/>`;
     let segs = '';
     for (let i = 1; i < pts.length; i++) segs += `<line x1="${pts[i - 1].x.toFixed(1)}" y1="${y(pts[i - 1].v).toFixed(1)}" x2="${pts[i].x.toFixed(1)}" y2="${y(pts[i].v).toFixed(1)}" stroke="${condOf((pts[i - 1].v + pts[i].v) / 2).hex}" stroke-width="3" stroke-linecap="round"/>`;
