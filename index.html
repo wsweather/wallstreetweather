@@ -190,6 +190,7 @@
     Nasdaq-100 momentum 1.5 times, because they tracked past market bottoms best in a 2003–2026 test.
     Storm 0–24° · Rain 25–44° · Clear 45–55° · Sunshine 56–75° · Heat 76–100°.<br>
     Daily report on X: <a href="https://x.com/WSWeatherApp" target="_blank" rel="noopener">@WSWeatherApp</a>. Data: Yahoo Finance. <span id="ver"></span> Not investment advice.
+    <div id="method" style="margin-top:18px;font-weight:700;color:var(--text)"></div>
   </footer>
 </div>
 
@@ -257,7 +258,11 @@ async function load() {
   }
   const s = latest.score, c = condOf(s);
   document.getElementById('logo').innerHTML = icon(c.name, 44, false);
-  document.getElementById('ver').textContent = 'Updated ' + latest.updated_utc.slice(0, 16).replace('T', ' ') + ' UTC · method v' + latest.version.split('-')[0] + '.';
+  // Each method version is named after a cloud, A to Z, like storm names
+  const VNAMES = { '0.1': 'Altostratus', '0.2': 'Billow', '0.3': 'Cirrus', '0.4': 'Drizzle', '0.5': 'Echo', '0.6': 'Fogbank', '0.7': 'Gale', '0.8': 'Halo' };
+  const vnum = latest.version.split('-')[0], vname = VNAMES[vnum];
+  document.getElementById('ver').textContent = 'Updated ' + latest.updated_utc.slice(0, 16).replace('T', ' ') + ' UTC.';
+  document.getElementById('method').textContent = 'Method v' + vnum + (vname ? ' – ' + vname : '');
   document.getElementById('date').textContent = 'At the close, ' + fmtDate(latest.date, { weekday: 'short' });
   document.getElementById('bigicon').innerHTML = icon(c.name, 56, true);
   document.getElementById('score').textContent = s + '°';
