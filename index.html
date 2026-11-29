@@ -117,7 +117,7 @@
     <div class="head" style="align-items:center">
       <div>
         <h2 style="font-size:22px;font-weight:700;color:var(--text)">Wall Street Weather almanac</h2>
-        <div class="muted">Every trading day since 2003, colored by its weather. Weeks run left to right; Monday to Friday top to bottom.</div>
+        <div class="muted">Every trading day since 2003, colored by its weather. Weeks run left to right; Monday to Friday top to bottom. The line below is the 20-day average, the season.</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
         <button class="navbtn" id="yprev" aria-label="Previous year">‹</button>
@@ -133,6 +133,12 @@
             <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
           </div>
           <div class="cal" id="months" role="img" aria-label="Daily market weather, one column per week"></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <div style="width:30px;position:relative;font-size:11px;color:var(--muted)">
+            <span style="position:absolute;top:0">100°</span><span style="position:absolute;top:29px">50°</span><span style="position:absolute;bottom:0">0°</span>
+          </div>
+          <div id="ribbon" role="img" aria-label="20-day average reading through the year" style="position:relative;width:1060px;height:70px"></div>
         </div>
       </div>
     </div>
@@ -360,6 +366,39 @@ async function load() {
     ['months', 'mavg'].forEach(id => { const w = document.getElementById(id); w.classList.remove('focus'); w.querySelectorAll('.inmonth').forEach(y => y.classList.remove('inmonth')); });
     if (active) active.classList.remove('on');
   }
+  // Season ribbon: 20-day average, aligned to the calendar's week columns
+  const roll = new Map();
+  hist.forEach((p, i) => { const a = hist.slice(Math.max(0, i - 19), i + 1); roll.set(p.d, a.reduce((t, q) => t + q.s, 0) / a.length); });
+  function drawRibbon(start) {
+    const box = document.getElementById('ribbon'), W = 1060, H = 70, T = 6, B = 6, info = document.getElementById('calinfo');
+    const y = v => T + (H - T - B) * (1 - v / 100);
+    const pts = [];
+    hist.forEach(p => {
+      if (+p.d.slice(0, 4) !== year) return;
+      const off = Math.round((new Date(p.d + 'T00:00:00Z') - start) / 86400000), w = Math.floor(off / 7), k = off % 7;
+      pts.push({ d: p.d, v: roll.get(p.d), x: w * 20 + 2 + k * 3.2 + 1.6 });
+    });
+    if (pts.length < 2) { box.innerHTML = ''; return; }
+    let g = '';
+    [0, 50, 100].forEach(v => { g += `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#263041" stroke-dasharray="${v ? '3 3' : ''}"/>`; });
+    const area = `<path d="M${pts[0].x} ${y(0)} ` + pts.map(q => `L${q.x.toFixed(1)} ${y(q.v).toFixed(1)}`).join(' ') + ` L${pts[pts.length - 1].x} ${y(0)} Z" fill="#E8ECF2" opacity=".05"/>`;
+    let segs = '';
+    for (let i = 1; i < pts.length; i++) segs += `<line x1="${pts[i - 1].x.toFixed(1)}" y1="${y(pts[i - 1].v).toFixed(1)}" x2="${pts[i].x.toFixed(1)}" y2="${y(pts[i].v).toFixed(1)}" stroke="${condOf((pts[i - 1].v + pts[i].v) / 2).hex}" stroke-width="3" stroke-linecap="round"/>`;
+    const last = pts[pts.length - 1];
+    box.innerHTML = `<svg width="${W}" height="${H}" style="display:block;cursor:crosshair">${g}${area}${segs}<circle cx="${last.x}" cy="${y(last.v)}" r="4" fill="${condOf(last.v).hex}"/><line id="rcur" y1="0" y2="${H}" stroke="#E8ECF2" stroke-width="1" opacity="0"/><circle id="rdot" r="5" fill="none" stroke="#E8ECF2" stroke-width="2" opacity="0"/></svg>`;
+    const svg = box.querySelector('svg'), cur = svg.querySelector('#rcur'), dot = svg.querySelector('#rdot');
+    const move = e => {
+      const mx = e.clientX - svg.getBoundingClientRect().left;
+      let q = pts[0]; pts.forEach(t => { if (Math.abs(t.x - mx) < Math.abs(q.x - mx)) q = t; });
+      cur.setAttribute('x1', q.x); cur.setAttribute('x2', q.x); cur.setAttribute('opacity', '.35');
+      dot.setAttribute('cx', q.x); dot.setAttribute('cy', y(q.v)); dot.setAttribute('opacity', '1');
+      const qc = condOf(q.v);
+      info.textContent = `20-day average to ${fmtDate(q.d, { weekday: 'short' })} · ${Math.round(q.v)}° · ${qc.name}`;
+      focusMonth(+q.d.slice(5, 7) - 1);
+    };
+    svg.addEventListener('mousemove', move); svg.addEventListener('click', move);
+    svg.addEventListener('mouseleave', () => { cur.setAttribute('opacity', '0'); dot.setAttribute('opacity', '0'); clearFocus(); });
+  }
   function drawYear() {
     document.getElementById('year').textContent = year;
     document.getElementById('yprev').disabled = year === years[0];
@@ -410,6 +449,7 @@ async function load() {
     document.getElementById('yearline').innerHTML = `<strong style="color:var(--text)">${year} in weather</strong> · ${total} trading days${partial ? ' so far' : ''}`;
     document.getElementById('mixbar').innerHTML = COND.map(x => `<div style="height:14px;background:${x.color};width:${100 * counts[x.name] / Math.max(1, total)}%"></div>`).join('');
     document.getElementById('mixlegend').innerHTML = COND.map(x => `<span style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)"><span style="width:10px;height:10px;border-radius:3px;background:${x.color}"></span>${x.name} <strong style="color:var(--text)">${counts[x.name]}</strong></span>`).join('');
+    drawRibbon(start);
     const sc = document.getElementById('calscroll'); sc.scrollLeft = partial ? sc.scrollWidth : 0;
     const endY = yearClose(year), endPrev = yearClose(year - 1);
     const ch = endY && endPrev ? Math.round((endY / endPrev - 1) * 1000) / 10 : null;
