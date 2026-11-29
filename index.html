@@ -25,7 +25,11 @@
   .grid { display:grid; gap:12px; }
   .tile svg { flex-shrink:0; }
   @media (max-width:600px) {
+    #sitetitle { font-size:21px !important; }
     #logo svg { width:32px; height:32px; }
+  }
+  @media (max-width:359px) {
+    #sitetitle { font-size:17px !important; }
   }
   @media (max-width:420px) { .heroline { flex-wrap:wrap; } }
   .tile { background:var(--tile); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; }
@@ -249,15 +253,6 @@ async function load() {
   }
   const s = latest.score, c = condOf(s);
   document.getElementById('logo').innerHTML = icon(c.name, 44, false);
-  // Scale the title so it always fills the header width on phones (max 30px)
-  const fitTitle = () => {
-    const t = document.getElementById('sitetitle'), box = t.parentElement;
-    t.style.fontSize = '100px';
-    const size = Math.min(30, Math.floor(100 * box.clientWidth / t.scrollWidth * 0.99 * 10) / 10);
-    t.style.fontSize = size + 'px';
-  };
-  fitTitle(); window.addEventListener('resize', fitTitle);
-  if (document.fonts) document.fonts.ready.then(fitTitle);
   document.getElementById('ver').textContent = 'Updated ' + latest.updated_utc.slice(0, 16).replace('T', ' ') + ' UTC · method v' + latest.version.split('-')[0] + '.';
   document.getElementById('date').textContent = 'At the close, ' + fmtDate(latest.date, { weekday: 'short' });
   document.getElementById('bigicon').innerHTML = icon(c.name, 56, true);
