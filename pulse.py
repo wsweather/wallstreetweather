@@ -304,7 +304,8 @@ def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(os.path.join(DATA_DIR, "latest.json"), "w") as f:
         json.dump(latest, f, indent=2)
-    hist = [{"d": d.strftime("%Y-%m-%d"), "s": round(float(v), 1)} for d, v in valid.items()]
+    hist = [{"d": d.strftime("%Y-%m-%d"), "s": round(float(v), 1), "n": round(float(ndx.loc[d]), 2)}
+            for d, v in valid.items()]
     with open(os.path.join(DATA_DIR, "history.json"), "w") as f:
         json.dump(hist, f, separators=(",", ":"))
     table = scores.round(1).copy()

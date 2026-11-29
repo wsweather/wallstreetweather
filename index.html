@@ -3,151 +3,212 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Pulse Index · US stock market sentiment</title>
-<meta name="description" content="The Pulse Index: a daily US stock market sentiment index built from public data, updated after every close.">
+<title>Market Weather · US stock market sentiment</title>
+<meta name="description" content="Market Weather: the US stock market's mood as a daily weather report, from storm (fear) to heatwave (greed). Updated after every close.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 15.5h11a3.5 3.5 0 0 0 .4-7A5.5 5.5 0 0 0 7.3 8 3.8 3.8 0 0 0 6.5 15.5z' stroke='%23C9D0DB' stroke-width='1.8'/%3E%3Cpath d='M12.8 16.5l-2.3 3.2h2.6l-1.6 3' stroke='%23F5C342' stroke-width='1.8'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <!-- Analytics: paste your Cloudflare Web Analytics (or GoatCounter) snippet here -->
 <style>
-  :root { --bg:#0E1116; --card:#161B23; --tile:#1D232D; --line:#2A313C; --text:#E8ECF2; --soft:#C9D0DB; --muted:#9AA3B2;
-          --xfear:#E4572E; --fear:#F28C38; --neutral:#5B6474; --greed:#6FA8FF; --xgreed:#2F6FED; }
+  :root { --bg:#0B111C; --card:#121A27; --tile:#17202E; --line:#263041; --text:#E8ECF2; --soft:#C9D0DB; --muted:#9AA3B2;
+          --storm:#7B6FD6; --rain:#4F86C6; --cloudy:#8A94A6; --sun:#F5C342; --heat:#F0642E; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family: Inter, system-ui, sans-serif; }
   .wrap { max-width:1200px; margin:0 auto; padding:40px 24px 64px; display:flex; flex-direction:column; gap:24px; }
-  h1,h2,.num { font-family:'Space Grotesk', sans-serif; }
+  h1, h2, .num { font-family:'Space Grotesk', sans-serif; }
   h2 { margin:0; font-size:18px; font-weight:500; color:var(--soft); }
-  .card { background:var(--card); border-radius:16px; padding:24px; display:flex; flex-direction:column; gap:16px; }
+  .card { background:var(--card); border-radius:16px; padding:24px; display:flex; flex-direction:column; gap:16px; min-width:0; }
   .row { display:flex; flex-wrap:wrap; gap:24px; }
   .head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  .muted { color:var(--muted); font-size:13px; }
-  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); }
-  .tile { background:var(--tile); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px; }
+  .muted { color:var(--muted); font-size:13px; line-height:1.5; }
+  .muted strong { color:var(--soft); }
+  .grid { display:grid; gap:12px; }
+  .tile { background:var(--tile); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; }
   .label { font-size:12px; font-weight:600; letter-spacing:.5px; }
-  .big { font-size:34px; font-weight:700; }
-  .bar { height:6px; background:var(--line); border-radius:3px; }
-  .bar > div { height:6px; border-radius:3px; }
-  .chart { position:relative; height:220px; margin:10px 0 0 34px; }
+  .chart { position:relative; height:220px; margin:10px 0 0 38px; }
   .bars { position:absolute; inset:0; display:flex; align-items:flex-end; gap:4px; }
-  .bars > div { flex:1; border-radius:3px 3px 0 0; min-width:4px; cursor:pointer; opacity:.85; transition:opacity .15s; }
+  .bars > div { flex:1; border-radius:3px 3px 0 0; min-width:4px; cursor:pointer; opacity:.9; }
   .bars > div:hover, .bars > div.on { opacity:1; outline:2px solid var(--text); outline-offset:1px; }
   .guide { position:absolute; left:0; right:0; border-top:1px dashed var(--line); }
-  .guide span { position:absolute; left:-34px; top:-8px; font-size:11px; color:var(--muted); width:28px; text-align:right; }
-  .zone { position:absolute; left:-34px; font-size:10px; letter-spacing:.5px; color:var(--muted); writing-mode:vertical-rl; transform:rotate(180deg); }
-  .tip { position:absolute; pointer-events:none; background:var(--text); color:#14181F; font-size:12px; line-height:1.4; padding:6px 9px; border-radius:6px; white-space:nowrap; transform:translate(-50%, -100%); margin-top:-8px; display:none; z-index:2; }
-  .trend { font-size:14px; font-weight:600; }
-  .turn { display:inline-block; background:var(--fear); color:#14181F; font-weight:600; font-size:13px; padding:4px 10px; border-radius:6px; }
-  a { color:var(--fear); }
+  .guide span { position:absolute; left:-38px; top:-8px; font-size:11px; color:var(--muted); width:32px; text-align:right; }
+  .tip { position:absolute; pointer-events:none; background:var(--text); color:#0B111C; font-size:12px; line-height:1.4; padding:6px 9px; border-radius:6px; white-space:nowrap; transform:translate(-50%,-100%); margin-top:-8px; display:none; z-index:2; }
+  .navbtn { min-width:44px; min-height:44px; border-radius:10px; border:1px solid var(--line); background:var(--tile); color:var(--text); font-size:20px; cursor:pointer; }
+  .navbtn:disabled { opacity:.35; cursor:default; }
+  .cal-scroll { overflow-x:auto; padding-bottom:6px; }
+  .cal { display:grid; grid-template-rows:repeat(5,20px); grid-auto-flow:column; grid-auto-columns:20px; }
+  .cal > div { width:20px; height:20px; padding:2px; }
+  .cal > div > div { width:16px; height:16px; border-radius:4px; }
+  .cal > div.hit > div { cursor:pointer; }
+  .cal > div.on > div { outline:2px solid var(--text); outline-offset:1px; }
   footer { font-size:12px; color:var(--muted); line-height:1.6; }
+  a { color:var(--sun); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="head">
-    <div>
-      <h1 style="margin:0;font-size:28px;letter-spacing:-.5px">THE PULSE INDEX</h1>
-      <div class="muted">US stock market sentiment · updated after every close · <span id="ver"></span></div>
+  <header class="head" style="align-items:center">
+    <div style="display:flex;align-items:center;gap:14px">
+      <span id="logo"></span>
+      <div>
+        <h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:1px;line-height:1.1">MARKET WEATHER</h1>
+        <div class="muted">US stock market sentiment · updated after every close</div>
+      </div>
     </div>
     <div class="muted" id="updated">Loading…</div>
   </header>
 
   <div class="row">
-    <section class="card" id="herocard" style="flex:999 1 520px;min-width:0">
-      <div class="head"><h2>Today's reading</h2><span class="muted" id="date"></span></div>
+    <section class="card" id="herocard" style="flex:999 1 560px">
+      <div class="head"><h2>Current conditions</h2><span class="muted" id="date"></span></div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:28px">
-        <svg viewBox="-12 -10 344 192" width="344" height="192" style="max-width:100%;height:auto" role="img" id="gauge" aria-label="Pulse Index gauge">
-          <path d="M 30 160 A 130 130 0 0 1 290 160" pathLength="100" fill="none" stroke="var(--xfear)" stroke-width="22" stroke-dasharray="24.6 100"/>
-          <path d="M 30 160 A 130 130 0 0 1 290 160" pathLength="100" fill="none" stroke="var(--fear)" stroke-width="22" stroke-dasharray="19.6 100" stroke-dashoffset="-25"/>
-          <path d="M 30 160 A 130 130 0 0 1 290 160" pathLength="100" fill="none" stroke="var(--neutral)" stroke-width="22" stroke-dasharray="9.6 100" stroke-dashoffset="-45"/>
-          <path d="M 30 160 A 130 130 0 0 1 290 160" pathLength="100" fill="none" stroke="var(--greed)" stroke-width="22" stroke-dasharray="19.6 100" stroke-dashoffset="-55"/>
-          <path d="M 30 160 A 130 130 0 0 1 290 160" pathLength="100" fill="none" stroke="var(--xgreed)" stroke-width="22" stroke-dasharray="25 100" stroke-dashoffset="-75"/>
-          <line x1="44.0" y1="160.0" x2="58.0" y2="160.0" stroke="var(--soft)" stroke-width="2" opacity="1"/>
-          <text x="4.0" y="164.0" text-anchor="middle" font-size="13" font-family="Inter, sans-serif" fill="var(--muted)">0</text>
-          <line x1="45.4" y1="141.9" x2="52.3" y2="142.9" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="49.7" y1="124.2" x2="56.3" y2="126.3" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="56.6" y1="107.3" x2="62.9" y2="110.5" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="66.2" y1="91.8" x2="71.8" y2="95.9" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="78.0" y1="78.0" x2="87.9" y2="87.9" stroke="var(--soft)" stroke-width="2" opacity="1"/>
-          <text x="49.7" y="53.7" text-anchor="end" font-size="13" font-family="Inter, sans-serif" fill="var(--muted)">25</text>
-          <line x1="91.8" y1="66.2" x2="95.9" y2="71.8" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="107.3" y1="56.6" x2="110.5" y2="62.9" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="124.2" y1="49.7" x2="126.3" y2="56.3" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="141.9" y1="45.4" x2="142.9" y2="52.3" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="160.0" y1="44.0" x2="160.0" y2="58.0" stroke="var(--soft)" stroke-width="2" opacity="1"/>
-          <text x="160.0" y="8.0" text-anchor="middle" font-size="13" font-family="Inter, sans-serif" fill="var(--muted)">50</text>
-          <line x1="178.1" y1="45.4" x2="177.1" y2="52.3" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="195.8" y1="49.7" x2="193.7" y2="56.3" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="212.7" y1="56.6" x2="209.5" y2="62.9" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="228.2" y1="66.2" x2="224.1" y2="71.8" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="242.0" y1="78.0" x2="232.1" y2="87.9" stroke="var(--soft)" stroke-width="2" opacity="1"/>
-          <text x="270.3" y="53.7" text-anchor="start" font-size="13" font-family="Inter, sans-serif" fill="var(--muted)">75</text>
-          <line x1="253.8" y1="91.8" x2="248.2" y2="95.9" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="263.4" y1="107.3" x2="257.1" y2="110.5" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="270.3" y1="124.2" x2="263.7" y2="126.3" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="274.6" y1="141.9" x2="267.7" y2="142.9" stroke="var(--muted)" stroke-width="1" opacity="0.6"/>
-          <line x1="276.0" y1="160.0" x2="262.0" y2="160.0" stroke="var(--soft)" stroke-width="2" opacity="1"/>
-          <text x="316.0" y="164.0" text-anchor="middle" font-size="13" font-family="Inter, sans-serif" fill="var(--muted)">100</text>
-          <text x="96.8" y="111.7" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="1" font-family="Inter, sans-serif" fill="var(--muted)">FEAR</text>
-          <text x="223.2" y="111.7" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="1" font-family="Inter, sans-serif" fill="var(--muted)">GREED</text>
-          <line id="needle" x1="160" y1="160" x2="160" y2="60" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/>
-          <circle cx="160" cy="160" r="9" fill="var(--text)"/>
-        </svg>
-        <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px">
-          <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap">
-            <div class="num" id="score" style="font-size:88px;font-weight:700;line-height:1">–</div>
-            <div id="rating" style="font-size:20px;font-weight:600">&nbsp;</div>
+        <svg viewBox="-12 -10 344 192" width="330" height="184" style="max-width:100%;height:auto" role="img" id="gauge" aria-label="Market Weather gauge"></svg>
+        <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+            <span id="bigicon"></span>
+            <span class="num" id="score" style="font-size:96px;font-weight:700;line-height:.9">–</span>
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span class="num" id="cond" style="font-size:30px;font-weight:700">&nbsp;</span>
+              <span class="muted" id="mood" style="font-size:14px"></span>
+            </div>
           </div>
           <div id="turn"></div>
           <p id="explain" style="margin:0;font-size:15px;line-height:1.55;color:var(--soft)"></p>
         </div>
       </div>
-      <div class="grid" id="compare" style="grid-template-columns:repeat(auto-fit, minmax(130px, 1fr))"></div>
-      <div class="muted"><strong style="color:var(--soft)">What is this:</strong> a 0–100 score of the stock market's mood, built from six market signals. Low means fear, high means greed. It describes today's mood, not where prices go next.</div>
+      <div class="grid" id="compare" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"></div>
+      <div class="muted"><strong>What is this:</strong> a daily weather report for the stock market's mood, from storm (fear) to heatwave (greed), built from six market signals. It describes today's conditions, not where prices go next.</div>
     </section>
 
-    <section class="card" id="histcard" style="flex:1 1 340px;min-width:0">
-      <div class="head" style="flex-direction:column;align-items:flex-start;gap:4px">
+    <section class="card" id="histcard" style="flex:1 1 340px">
+      <div style="display:flex;flex-direction:column;gap:4px">
         <h2>Last 30 sessions</h2>
-        <div class="trend" id="trend"></div>
+        <div id="trend" style="font-size:14px;font-weight:600"></div>
       </div>
-      <div class="chart" id="chart" role="img" aria-label="The Pulse Index over the last 30 sessions">
-        <div class="guide" style="bottom:100%"><span>100</span></div>
-        <div class="guide" style="bottom:75%"><span>75</span></div>
-        <div class="guide" style="bottom:50%"><span>50</span></div>
-        <div class="guide" style="bottom:25%"><span>25</span></div>
-        <div class="guide" style="bottom:0;border-top-style:solid"><span>0</span></div>
+      <div class="chart" id="chart" role="img" aria-label="Market Weather over the last 30 sessions">
+        <div class="guide" style="bottom:100%"><span>100°</span></div>
+        <div class="guide" style="bottom:75%"><span>75°</span></div>
+        <div class="guide" style="bottom:50%"><span>50°</span></div>
+        <div class="guide" style="bottom:25%"><span>25°</span></div>
+        <div class="guide" style="bottom:0;border-top-style:solid"><span>0°</span></div>
         <div class="bars" id="bars"></div>
         <div class="tip" id="tip"></div>
       </div>
-      <div class="muted">Hover or tap a bar to see that day's reading.</div>
+      <div class="muted">Hover or tap a bar to see that day's weather.</div>
     </section>
   </div>
 
   <section class="card">
-    <div class="head"><h2>What's driving it</h2><span class="muted">Each input scored 0–100 against its last 3 years</span></div>
-    <div class="grid" id="inputs" style="grid-template-columns:repeat(auto-fit, minmax(140px, 1fr))"></div>
+    <h2>The weather scale</h2>
+    <div class="grid" id="scale" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"></div>
   </section>
 
   <section class="card">
-    <div class="head"><h2>History: what happened before</h2><span class="muted">Context for today's reading</span></div>
-    <div class="grid" id="history" style="grid-template-columns:repeat(auto-fit, minmax(240px, 1fr))"></div>
-    <div class="muted"><strong style="color:var(--soft)">Reality check:</strong> history is context, not a forecast. Every statistic shows its number of cases.</div>
+    <div class="head" style="align-items:center">
+      <div>
+        <h2 style="font-size:22px;font-weight:700;color:var(--text)">Market Weather almanac</h2>
+        <div class="muted">Every trading day since 2003, colored by its weather. Hover or tap a day for its reading.</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="navbtn" id="yprev" aria-label="Previous year">‹</button>
+        <span class="num" id="year" style="font-size:28px;font-weight:700;min-width:76px;text-align:center"></span>
+        <button class="navbtn" id="ynext" aria-label="Next year">›</button>
+      </div>
+    </div>
+    <div class="cal-scroll" id="calscroll">
+      <div style="min-width:1100px">
+        <div id="months" style="position:relative;height:16px;margin-left:38px"></div>
+        <div style="display:flex;gap:8px">
+          <div style="display:grid;grid-template-rows:repeat(5,20px);width:30px;font-size:11px;color:var(--muted);align-items:center">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
+          </div>
+          <div class="cal" id="cal" role="img"></div>
+        </div>
+      </div>
+    </div>
+    <div id="calinfo" style="min-height:22px;font-size:14px;color:var(--soft)">Hover or tap a day to see its weather.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:center;border-top:1px solid var(--line);padding-top:16px">
+      <div style="flex:1 1 480px;display:flex;flex-direction:column;gap:10px">
+        <span style="font-size:14px;color:var(--soft)" id="yearline"></span>
+        <div id="mixbar" style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--tile)"></div>
+        <div id="mixlegend" style="display:flex;gap:18px;flex-wrap:wrap"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;min-width:180px">
+        <span class="muted" id="ndxlabel"></span>
+        <span class="num" id="ndxyear" style="font-size:30px;font-weight:700"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>History: what happened before</h2><span class="muted">Context for today's conditions</span></div>
+    <div class="grid" id="history" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"></div>
+    <div class="muted"><strong>Reality check:</strong> history is context, not a forecast. Every statistic shows its number of cases.</div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>What's driving it</h2><span class="muted">Each signal scored 0–100 against its last 3 years</span></div>
+    <div class="grid" id="inputs" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div>
   </section>
 
   <footer>
-    <strong>How the Pulse Index works.</strong> Six public inputs (S&amp;P 500 and Nasdaq-100 momentum, VIX, the VIX term structure, junk bonds vs Treasuries
-    and stocks vs Treasuries) are each ranked against their own last three years and combined into one 0–100 score. The VIX term structure counts double and
+    <strong>How Market Weather works.</strong> Six public market signals (S&amp;P 500 and Nasdaq-100 momentum, the VIX, the VIX term structure, junk bonds vs Treasuries
+    and stocks vs Treasuries) are each ranked against their own last three years and combined into one 0–100° reading. The VIX term structure counts double and
     Nasdaq-100 momentum 1.5 times, because they tracked past market bottoms best in a 2003–2026 test.
-    0–24 extreme fear · 25–44 fear · 45–55 neutral · 56–75 greed · 76–100 extreme greed.<br>
-    Data: Yahoo Finance. Version 0.1 beta. Not investment advice.
+    Storm 0–24° · Rain 25–44° · Cloudy 45–55° · Sunshine 56–75° · Heatwave 76–100°.<br>
+    Data: Yahoo Finance. <span id="ver"></span> Not investment advice.
   </footer>
 </div>
 
 <script>
-const color = s => s == null ? 'var(--line)' : s < 25 ? 'var(--xfear)' : s < 45 ? 'var(--fear)' : s <= 55 ? 'var(--neutral)' : s <= 75 ? 'var(--greed)' : 'var(--xgreed)';
-const textColor = s => s == null ? 'var(--muted)' : s < 25 ? '#FF8A65' : s < 45 ? 'var(--fear)' : s <= 55 ? 'var(--soft)' : 'var(--greed)';
+const COND = [
+  { name: 'Storm', max: 24, color: 'var(--storm)', hex: '#7B6FD6', mood: 'extreme fear',
+    text: 'A storm is over the market. Investors are scared and selling has been heavy. Money is moving into safer assets.' },
+  { name: 'Rain', max: 44, color: 'var(--rain)', hex: '#4F86C6', mood: 'fear',
+    text: "It's raining on the market. Investors are cautious and prices have been under pressure. Traders are buying protection." },
+  { name: 'Cloudy', max: 55, color: 'var(--cloudy)', hex: '#8A94A6', mood: 'neutral',
+    text: 'Cloudy and calm. Neither fear nor greed is in charge right now.' },
+  { name: 'Sunshine', max: 75, color: 'var(--sun)', hex: '#F5C342', mood: 'greed',
+    text: 'Sunshine on the market. Investors are confident and buying. Momentum is strong and volatility is low.' },
+  { name: 'Heatwave', max: 100, color: 'var(--heat)', hex: '#F0642E', mood: 'extreme greed',
+    text: 'A heatwave. Investors are euphoric and prices have run up. Few are protecting themselves.' }
+];
+const condOf = v => COND.find(c => Math.round(v) <= c.max) || COND[4];
+const textCol = c => c.name === 'Cloudy' ? 'var(--soft)' : c.color;
+const CLOUD = 'M6.5 15.5h11a3.5 3.5 0 0 0 .4-7A5.5 5.5 0 0 0 7.3 8 3.8 3.8 0 0 0 6.5 15.5z';
+function icon(name, size, label) {
+  const sw = 1.6, c = COND.find(x => x.name === name).hex;
+  const ray = (cx, cy, r1, r2, a) => { const t = a * Math.PI / 180; return `<path d="M${(cx + r1 * Math.cos(t)).toFixed(1)} ${(cy + r1 * Math.sin(t)).toFixed(1)}L${(cx + r2 * Math.cos(t)).toFixed(1)} ${(cy + r2 * Math.sin(t)).toFixed(1)}" stroke="${c}" stroke-width="${sw}"/>`; };
+  let b = '';
+  if (name === 'Storm') b = `<path d="${CLOUD}" stroke="#C9D0DB" stroke-width="${sw}"/><path d="M12.8 16.5l-2.3 3.2h2.6l-1.6 3" stroke="#F5C342" stroke-width="${sw}"/><path d="M8 17.5l-.8 2M16.5 17.5l-.8 2" stroke="${c}" stroke-width="${sw}"/>`;
+  else if (name === 'Rain') b = `<path d="${CLOUD}" stroke="#C9D0DB" stroke-width="${sw}"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5" stroke="${c}" stroke-width="${sw}"/>`;
+  else if (name === 'Cloudy') b = `<path d="M9 9.5a4 4 0 0 1 7.6-.9 3 3 0 0 1 2.4 5.4" stroke="#8A94A6" stroke-width="${sw}"/><path d="${CLOUD}" transform="translate(-1.5 2.5)" stroke="#C9D0DB" stroke-width="${sw}"/>`;
+  else if (name === 'Sunshine') { b = `<circle cx="12" cy="12" r="4" stroke="${c}" stroke-width="${sw}"/>`; for (let a = 0; a < 360; a += 45) b += ray(12, 12, 6.5, 9, a); }
+  else { b = `<path d="M8.6 12a3.4 3.4 0 1 1 6.8 0" stroke="${c}" stroke-width="${sw}"/>`; for (let a = 180; a <= 360; a += 45) b += ray(12, 9, 5.2, 7.4, a);
+         b += `<path d="M3.5 16c1.4-1 2.8-1 4.2 0s2.8 1 4.2 0 2.8-1 4.2 0 2.8 1 4.2 0M3.5 20c1.4-1 2.8-1 4.2 0s2.8 1 4.2 0 2.8-1 4.2 0 2.8 1 4.2 0" stroke="${c}" stroke-width="${sw}"/>`; }
+  const a11y = label ? `role="img" aria-label="${name}"` : 'aria-hidden="true"';
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${a11y}>${b}</svg>`;
+}
 const pct = v => v == null ? '–' : (v > 0 ? '+' : '') + v + '%';
 const el = (tag, attrs = {}, html = '') => { const e = document.createElement(tag); Object.assign(e, attrs); e.innerHTML = html; return e; };
-const fmtDate = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDate = (d, opts) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }, opts || {}));
+
+function drawGauge(score) {
+  const g = document.getElementById('gauge');
+  const segs = [[0, 25, '#7B6FD6'], [25, 45, '#4F86C6'], [45, 55, '#8A94A6'], [55, 75, '#F5C342'], [75, 100, '#F0642E']];
+  let s = segs.map(([a, b, c]) => `<path d="M 30 160 A 130 130 0 0 1 290 160" pathLength="100" fill="none" stroke="${c}" stroke-width="22" stroke-dasharray="${b - a - 0.4} 100" stroke-dashoffset="-${a}"/>`).join('');
+  for (let v = 0; v <= 100; v += 5) {
+    const t = (180 - v * 1.8) * Math.PI / 180, co = Math.cos(t), si = Math.sin(t), major = v % 25 === 0;
+    const [r1, r2] = major ? [116, 102] : [116, 109];
+    s += `<line x1="${(160 + r1 * co).toFixed(1)}" y1="${(160 - r1 * si).toFixed(1)}" x2="${(160 + r2 * co).toFixed(1)}" y2="${(160 - r2 * si).toFixed(1)}" stroke="${major ? '#C9D0DB' : '#6B7484'}" stroke-width="${major ? 2 : 1}"/>`;
+    if (major) {
+      const anchor = v > 0 && v < 50 ? 'end' : v > 50 && v < 100 ? 'start' : 'middle';
+      s += `<text x="${(160 + 156 * co).toFixed(1)}" y="${(160 - 156 * si + 4).toFixed(1)}" text-anchor="${anchor}" font-size="13" font-family="Inter, sans-serif" fill="#9AA3B2">${v}°</text>`;
+    }
+  }
+  const t = (180 - score * 1.8) * Math.PI / 180;
+  s += `<line x1="160" y1="160" x2="${(160 + 100 * Math.cos(t)).toFixed(1)}" y2="${(160 - 100 * Math.sin(t)).toFixed(1)}" stroke="#E8ECF2" stroke-width="4" stroke-linecap="round"/><circle cx="160" cy="160" r="9" fill="#E8ECF2"/>`;
+  g.innerHTML = s;
+}
 
 async function load() {
   let latest, hist;
@@ -160,49 +221,47 @@ async function load() {
     document.getElementById('updated').textContent = 'Waiting for the first data update.';
     return;
   }
-  const s = latest.score;
-  document.getElementById('ver').textContent = 'v' + latest.version.replace('-', ' ');
-  document.getElementById('updated').textContent = 'Updated ' + latest.updated_utc.replace('T', ' ').replace('Z', ' UTC');
-  document.getElementById('date').textContent = 'Close, ' + fmtDate(latest.date);
-  document.getElementById('score').textContent = s;
-  const r = document.getElementById('rating'); r.textContent = latest.rating; r.style.color = textColor(s);
-  const explain = {
-    'Extreme fear': 'The market is in extreme fear. Investors are scared and selling has been heavy. Money is moving into safer assets.',
-    'Fear': 'The market is fearful. Investors are cautious and prices have been under pressure. Traders are buying protection.',
-    'Neutral': 'The market is balanced. Neither fear nor greed is in charge right now.',
-    'Greed': 'The market is greedy. Investors are confident and buying. Momentum is strong and volatility is low.',
-    'Extreme greed': 'The market is in extreme greed. Investors are euphoric and prices have run up. Few are protecting themselves.'
-  };
-  document.getElementById('explain').textContent = explain[latest.rating] || '';
-  if (latest.turn) document.getElementById('turn').appendChild(el('span', { className: 'turn' }, latest.turn));
-  const a = (180 - s * 1.8) * Math.PI / 180, n = document.getElementById('needle');
-  n.setAttribute('x2', (160 + 100 * Math.cos(a)).toFixed(1)); n.setAttribute('y2', (160 - 100 * Math.sin(a)).toFixed(1));
-  document.getElementById('gauge').setAttribute('aria-label', `Pulse Index ${s} out of 100, ${latest.rating}`);
+  const s = latest.score, c = condOf(s);
+  document.getElementById('logo').innerHTML = icon(c.name, 44, false);
+  document.getElementById('updated').textContent = 'v' + latest.version.replace('-', ' ');
+  document.getElementById('ver').textContent = 'Version ' + latest.version.replace('-', ' ') + ', updated ' + latest.updated_utc.replace('T', ' ').replace('Z', ' UTC') + '.';
+  document.getElementById('date').textContent = 'At the close, ' + fmtDate(latest.date, { weekday: 'short' });
+  document.getElementById('bigicon').innerHTML = icon(c.name, 64, true);
+  document.getElementById('score').textContent = s + '°';
+  const cn = document.getElementById('cond'); cn.textContent = c.name; cn.style.color = textCol(c);
+  document.getElementById('mood').textContent = c.mood;
+  document.getElementById('explain').textContent = c.text;
+  const turnText = { 'Turning up from extreme fear': 'Storm passing', 'Turning down from extreme greed': 'Heat breaking' }[latest.turn];
+  if (turnText) document.getElementById('turn').appendChild(el('span', { style: 'display:inline-block;background:var(--sun);color:#0B111C;font-weight:600;font-size:13px;padding:4px 10px;border-radius:6px' }, turnText));
+  drawGauge(s);
+  document.getElementById('gauge').setAttribute('aria-label', `Gauge at ${s} degrees, ${c.name}`);
 
   const cmp = document.getElementById('compare');
-  [['Previous close', latest.previous_close], ['1 week ago', latest.week_ago], ['1 month ago', latest.month_ago], ['30-day low', latest.low_30d]]
-    .forEach(([l, v]) => cmp.appendChild(el('div', { className: 'tile' }, `<span class="muted">${l}</span><span style="font-size:20px;font-weight:600;color:${textColor(v)}">${v ?? '–'}</span>`)));
+  [['Previous close', latest.previous_close], ['1 week ago', latest.week_ago], ['1 month ago', latest.month_ago], ['30-day low', latest.low_30d]].forEach(([l, v]) => {
+    if (v == null) return;
+    const vc = condOf(v);
+    cmp.appendChild(el('div', { className: 'tile' }, `<span class="muted">${l}</span><div style="display:flex;align-items:center;gap:8px">${icon(vc.name, 22, false)}<span style="font-size:18px;font-weight:600">${v}°</span><span style="font-size:13px;color:var(--soft)">${vc.name}</span></div>`));
+  });
 
+  // Last 30 sessions
   const bars = document.getElementById('bars'), tip = document.getElementById('tip'), chart = document.getElementById('chart');
-  const rate = v => v < 25 ? 'Extreme fear' : v < 45 ? 'Fear' : v <= 55 ? 'Neutral' : v <= 75 ? 'Greed' : 'Extreme greed';
   const last30 = hist.slice(-30);
   last30.forEach((p, i) => {
-    const v = Math.round(p.s), prev = i > 0 ? Math.round(last30[i - 1].s) : null;
-    const b = el('div', { style: `height:${Math.max(1, p.s)}%;background:${color(p.s)}` });
+    const v = Math.round(p.s), pc = condOf(v), prev = i > 0 ? Math.round(last30[i - 1].s) : null;
+    const b = el('div', { style: `height:${Math.max(1, p.s)}%;background:${pc.color}` });
     const show = () => {
       bars.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
-      const chg = prev == null ? '' : ` · ${v - prev >= 0 ? '+' : ''}${v - prev} vs day before`;
-      tip.innerHTML = `<strong>${v} · ${rate(v)}</strong><br>${fmtDate(p.d)}${chg}`;
+      const chg = prev == null ? '' : ` · ${v - prev >= 0 ? '+' : ''}${v - prev}° vs day before`;
+      tip.innerHTML = `<strong>${v}° · ${pc.name}</strong><br>${fmtDate(p.d, { weekday: 'short' })}${chg}`;
       tip.style.display = 'block';
       const cr = chart.getBoundingClientRect(), br = b.getBoundingClientRect(), half = tip.offsetWidth / 2;
-      tip.style.left = Math.min(Math.max(br.left - cr.left + br.width / 2, half - 34), cr.width - half) + 'px';
+      tip.style.left = Math.min(Math.max(br.left - cr.left + br.width / 2, half - 38), cr.width - half) + 'px';
       tip.style.top = (br.top - cr.top) + 'px';
     };
     b.addEventListener('mouseenter', show); b.addEventListener('click', show);
     b.addEventListener('mouseleave', () => { tip.style.display = 'none'; b.classList.remove('on'); });
     bars.appendChild(b);
   });
-  // Make the chart run from just under the trend line down to the bottom of the tiles on the left
   const fitChart = () => {
     const hero = document.getElementById('herocard').getBoundingClientRect(), side = document.getElementById('histcard').getBoundingClientRect();
     const tiles = document.getElementById('compare').getBoundingClientRect(), top = chart.getBoundingClientRect().top;
@@ -213,33 +272,96 @@ async function load() {
   if (hist.length > 5) {
     const now = hist[hist.length - 1].s, then = hist[hist.length - 6].s, d = Math.round(now - then);
     let msg, col;
-    if (Math.abs(d) < 3) { msg = 'Sentiment is steady'; col = 'var(--soft)'; }
-    else if (now < 50) { msg = d > 0 ? 'Fear is easing' : 'Fear is rising'; col = d > 0 ? 'var(--greed)' : 'var(--fear)'; }
-    else { msg = d > 0 ? 'Greed is rising' : 'Greed is easing'; col = d > 0 ? 'var(--greed)' : 'var(--fear)'; }
+    if (Math.abs(d) < 3) { msg = 'Steady conditions'; col = 'var(--soft)'; }
+    else if (now < 50) { msg = d > 0 ? 'Skies clearing' : 'Storm building'; col = d > 0 ? 'var(--sun)' : 'var(--storm)'; }
+    else { msg = d > 0 ? 'Heating up' : 'Clouds rolling in'; col = d > 0 ? 'var(--heat)' : 'var(--cloudy)'; }
     const t = document.getElementById('trend');
-    t.textContent = `${d > 0 ? '▲' : d < 0 ? '▼' : '●'} ${msg} · ${d >= 0 ? '+' : ''}${d} points in 5 sessions`; t.style.color = col;
+    t.textContent = `${msg} · ${d >= 0 ? '+' : ''}${d}° in 5 sessions`; t.style.color = col;
   }
 
-  const inp = document.getElementById('inputs');
-  latest.inputs.filter(i => i.weight !== 0).forEach(i => inp.appendChild(el('div', { className: 'tile', title: i.description },
-    `<span style="font-size:13px;color:var(--soft);min-height:34px">${i.name}</span>
-     <span style="font-size:11px;color:var(--muted)">Weight ×${i.weight}</span>
-     <div class="bar"><div style="width:${i.score ?? 0}%;background:${color(i.score)}"></div></div>
-     <span style="font-size:13px;font-weight:600;color:${textColor(i.score)}">${i.score == null ? 'No data' : i.score + ' · ' + i.rating}</span>`)));
+  // Weather scale
+  const sc = document.getElementById('scale'); let lo = 0;
+  COND.forEach(x => {
+    const range = `${lo}–${x.max}°`; lo = x.max + 1;
+    sc.appendChild(el('div', { className: 'tile', style: 'flex-direction:row;align-items:center;gap:12px' + (x === c ? `;outline:2px solid ${x.color}` : '') },
+      `${icon(x.name, 36, false)}<div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600;color:${textCol(x)}">${x.name}</span><span class="muted" style="font-size:12px">${range} · ${x.mood}</span></div>`));
+  });
 
+  // Almanac
+  const byDate = new Map(hist.map(p => [p.d, p]));
+  const lastDate = hist[hist.length - 1].d;
+  const years = [...new Set(hist.map(p => +p.d.slice(0, 4)))].filter(y => hist.filter(p => +p.d.slice(0, 4) === y).length > 20);
+  let year = years[years.length - 1], active = null;
+  const iso = dt => dt.toISOString().slice(0, 10);
+  function yearClose(y) { const xs = hist.filter(p => +p.d.slice(0, 4) === y && p.n != null); return xs.length ? xs[xs.length - 1].n : null; }
+  function drawYear() {
+    document.getElementById('year').textContent = year;
+    document.getElementById('yprev').disabled = year === years[0];
+    document.getElementById('ynext').disabled = year === years[years.length - 1];
+    const jan1 = new Date(Date.UTC(year, 0, 1)), start = new Date(jan1.getTime() - ((jan1.getUTCDay() + 6) % 7) * 86400000);
+    const cal = document.getElementById('cal'), months = document.getElementById('months'), info = document.getElementById('calinfo');
+    cal.innerHTML = ''; months.innerHTML = ''; info.textContent = 'Hover or tap a day to see its weather.';
+    cal.setAttribute('aria-label', `Daily market weather in ${year}`);
+    let lastM = -1;
+    const counts = Object.fromEntries(COND.map(x => [x.name, 0]));
+    for (let w = 0; w < 53; w++) for (let k = 0; k < 5; k++) {
+      const dt = new Date(start.getTime() + (w * 7 + k) * 86400000), d = iso(dt);
+      if (dt.getUTCFullYear() === year && dt.getUTCMonth() !== lastM) {
+        lastM = dt.getUTCMonth();
+        months.appendChild(el('span', { style: `position:absolute;top:0;font-size:11px;color:var(--muted);left:${w * 20 + 2}px` }, dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })));
+      }
+      const cell = el('div'), inner = el('div');
+      cell.appendChild(inner); cal.appendChild(cell);
+      if (dt.getUTCFullYear() !== year) continue;
+      const p = byDate.get(d);
+      let label;
+      if (p) {
+        const pc = condOf(p.s); counts[pc.name]++;
+        inner.style.background = pc.color; cell.className = 'hit';
+        label = `${fmtDate(d, { weekday: 'short' })} · ${Math.round(p.s)}° · ${pc.name}`;
+      } else if (d > lastDate) { inner.style.border = '1px dashed #2E3A4E'; label = `${fmtDate(d, { weekday: 'short' })} · Not yet`; }
+      else { label = `${fmtDate(d, { weekday: 'short' })} · Market closed`; }
+      const show = () => { if (active) active.classList.remove('on'); cell.classList.add('on'); active = cell; info.textContent = label; };
+      cell.addEventListener('mouseenter', show); cell.addEventListener('click', show);
+    }
+    const total = Object.values(counts).reduce((a, b) => a + b, 0), partial = year === +lastDate.slice(0, 4);
+    document.getElementById('yearline').innerHTML = `<strong style="color:var(--text)">${year} in weather</strong> · ${total} trading days${partial ? ' so far' : ''}`;
+    document.getElementById('mixbar').innerHTML = COND.map(x => `<div style="height:14px;background:${x.color};width:${100 * counts[x.name] / Math.max(1, total)}%"></div>`).join('');
+    document.getElementById('mixlegend').innerHTML = COND.map(x => `<span style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)"><span style="width:10px;height:10px;border-radius:3px;background:${x.color}"></span>${x.name} <strong style="color:var(--text)">${counts[x.name]}</strong></span>`).join('');
+    const endY = yearClose(year), endPrev = yearClose(year - 1);
+    const ch = endY && endPrev ? Math.round((endY / endPrev - 1) * 1000) / 10 : null;
+    document.getElementById('ndxlabel').textContent = `Nasdaq-100 ${year}${partial ? ' so far' : ''}`;
+    const ny = document.getElementById('ndxyear'); ny.textContent = pct(ch); ny.style.color = ch == null ? 'var(--muted)' : ch >= 0 ? 'var(--rain)' : 'var(--heat)';
+    const scroller = document.getElementById('calscroll');
+    scroller.scrollLeft = partial ? scroller.scrollWidth : 0;
+  }
+  document.getElementById('yprev').addEventListener('click', () => { year = years[Math.max(0, years.indexOf(year) - 1)]; drawYear(); });
+  document.getElementById('ynext').addEventListener('click', () => { year = years[Math.min(years.length - 1, years.indexOf(year) + 1)]; drawYear(); });
+  drawYear();
+
+  // History tiles
   const h = latest.history, hd = document.getElementById('history');
-  const tile = (label, col, big, text) => hd.appendChild(el('div', { className: 'tile' },
-    `<span class="label" style="color:${col}">${label}</span><div class="num big">${big}</div><p style="margin:0;font-size:14px;line-height:1.5;color:var(--soft)">${text}</p>`));
-  if (h.year_ago) tile('A YEAR AGO', 'var(--fear)', h.year_ago.score,
-    `The Pulse Index on ${fmtDate(h.year_ago.date)}. Nasdaq-100 over the next 3 months: <strong>${pct(h.year_ago.ndx_3m_return)}</strong>.`);
+  const tile = (label, col, ic, big, text) => hd.appendChild(el('div', { className: 'tile', style: 'padding:18px;gap:8px' },
+    `<span class="label" style="color:${col}">${label}</span><div style="display:flex;align-items:center;gap:10px">${ic}<span class="num" style="font-size:32px;font-weight:700">${big}</span></div><p style="margin:0;font-size:14px;line-height:1.5;color:var(--soft)">${text}</p>`));
+  if (h.year_ago) { const yc = condOf(h.year_ago.score);
+    tile('A YEAR AGO', 'var(--sun)', icon(yc.name, 32, false), `${h.year_ago.score}° <span style="font-size:16px;font-weight:500;color:var(--muted)">${yc.name}</span>`,
+      `Conditions on ${fmtDate(h.year_ago.date)}. Nasdaq-100 over the next 3 months: <strong>${pct(h.year_ago.ndx_3m_return)}</strong>.`); }
+  const x10 = h.after_under_10;
+  if (x10 && x10.cases) tile('AFTER STORMS BELOW 10°', 'var(--storm)', icon('Storm', 32, false), pct(x10.avg_return),
+    `Average Nasdaq-100 return 3 months later. Higher in ${x10.up} of ${x10.cases} cases, median ${pct(x10.median_return)}.`);
   const m = h.next_month && h.next_month.ndx ? h.next_month : h.month;
-  if (m && m.ndx) tile(m.name.toUpperCase() + ' SEASONALITY', 'var(--greed)', m.ndx.pct_up + '% <span style="font-size:16px;font-weight:500;color:var(--muted)">of years up</span>',
+  if (m && m.ndx) tile(m.name.toUpperCase() + ' SEASONALITY', 'var(--rain)', '', `${m.ndx.pct_up}% <span style="font-size:16px;font-weight:500;color:var(--muted)">of years up</span>`,
     `Nasdaq-100 since ${m.ndx.since}: up ${m.ndx.up} of ${m.ndx.years} years, average ${pct(m.ndx.avg_return)}. S&amp;P 500: up ${m.spx.up} of ${m.spx.years}.`);
-  [h.after_under_10, h.after_under_25].forEach(x => {
-    if (!x) return;
-    if (!x.cases) tile(`AFTER READINGS UNDER ${x.threshold}`, 'var(--fear)', '–', 'Not enough past cases yet.');
-    else tile(`AFTER READINGS UNDER ${x.threshold}`, 'var(--fear)', pct(x.avg_return),
-      `Average Nasdaq-100 return 3 months later. Up in ${x.up} of ${x.cases} cases, median ${pct(x.median_return)}.`);
+
+  // Inputs
+  const inp = document.getElementById('inputs');
+  latest.inputs.filter(i => i.weight !== 0).forEach(i => {
+    const ic = i.score == null ? null : condOf(i.score);
+    inp.appendChild(el('div', { className: 'tile', title: i.description },
+      `<span style="font-size:13px;color:var(--soft);min-height:34px">${i.name}</span>
+       <span style="font-size:11px;color:var(--muted)">Weight ×${i.weight}</span>
+       <div style="height:6px;background:var(--line);border-radius:3px"><div style="height:6px;border-radius:3px;width:${i.score ?? 0}%;background:${ic ? ic.color : 'var(--line)'}"></div></div>
+       <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:${ic ? textCol(ic) : 'var(--muted)'}">${ic ? icon(ic.name, 18, false) + i.score + '° · ' + ic.name : 'No data'}</span>`));
   });
 }
 load();
