@@ -33,7 +33,8 @@ Each signal is ranked against its own last three years, and the weighted mix giv
 
 ## Good to know
 
-Wall Street Weather describes today's conditions, not where prices go next. It is a mood gauge, **not investment advice**.
+Wall Street Weather describes today's conditions, not where prices go next.
+It is a mood gauge, **not investment advice**.
 
 Follow the daily report on X: [@WSWeatherApp](https://x.com/WSWeatherApp)
 
