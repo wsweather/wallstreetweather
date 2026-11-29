@@ -37,11 +37,15 @@
   .cal-scroll { overflow-x:auto; padding-bottom:6px; }
   .cal { display:grid; grid-template-rows:repeat(5,20px); grid-auto-flow:column; grid-auto-columns:20px; }
   .cal > div { width:20px; height:20px; padding:2px; }
-  .cal > div > div { width:16px; height:16px; border-radius:4px; }
+  .cal > div > div { width:16px; height:16px; border-radius:4px; transition:opacity .15s; }
   .cal > div.hit > div { cursor:pointer; }
   .cal > div.on > div { outline:2px solid var(--text); outline-offset:1px; }
-  .cal > div > div { transition: opacity .15s; }
   .cal.focus > div:not(.inmonth) > div { opacity:.22; }
+  .mavg { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:10px; }
+  @media (max-width:899px) { .mavg { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+  @media (max-width:479px) { .mavg { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .mavg > div { display:flex; flex-direction:column; gap:6px; transition:opacity .15s; cursor:default; }
+  .mavg.focus > div:not(.inmonth) { opacity:.3; }
   footer { font-size:12px; color:var(--muted); line-height:1.6; }
   a { color:var(--sun); }
 </style>
@@ -108,7 +112,7 @@
     <div class="head" style="align-items:center">
       <div>
         <h2 style="font-size:22px;font-weight:700;color:var(--text)">Market Weather almanac</h2>
-        <div class="muted">Every trading day since 2003, colored by its weather. Hover or tap a day for its reading.</div>
+        <div class="muted">Every trading day since 2003, colored by its weather. Weeks run left to right; Monday to Friday top to bottom.</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
         <button class="navbtn" id="yprev" aria-label="Previous year">‹</button>
@@ -118,16 +122,20 @@
     </div>
     <div class="cal-scroll" id="calscroll">
       <div style="min-width:1100px">
-        <div id="months" style="position:relative;height:16px;margin-left:38px"></div>
+        <div id="mlabels" style="position:relative;height:16px;margin-left:38px"></div>
         <div style="display:flex;gap:8px">
           <div style="display:grid;grid-template-rows:repeat(5,20px);width:30px;font-size:11px;color:var(--muted);align-items:center">
             <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
           </div>
-          <div class="cal" id="cal" role="img"></div>
+          <div class="cal" id="months" role="img" aria-label="Daily market weather, one column per week"></div>
         </div>
       </div>
     </div>
     <div id="calinfo" style="min-height:22px;font-size:14px;color:var(--soft)">Hover or tap a day to see its weather.</div>
+    <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:16px">
+      <span style="font-size:14px;color:var(--soft)"><strong style="color:var(--text)">Monthly averages</strong> · average reading of each month's trading days</span>
+      <div class="mavg" id="mavg"></div>
+    </div>
     <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:center;border-top:1px solid var(--line);padding-top:16px">
       <div style="flex:1 1 480px;display:flex;flex-direction:column;gap:10px">
         <span style="font-size:14px;color:var(--soft)" id="yearline"></span>
@@ -296,59 +304,77 @@ async function load() {
   let year = years[years.length - 1], active = null;
   const iso = dt => dt.toISOString().slice(0, 10);
   function yearClose(y) { const xs = hist.filter(p => +p.d.slice(0, 4) === y && p.n != null); return xs.length ? xs[xs.length - 1].n : null; }
+  function focusMonth(m) {
+    ['months', 'mavg'].forEach(id => {
+      const w = document.getElementById(id); w.classList.add('focus');
+      w.querySelectorAll('.inmonth').forEach(y => y.classList.remove('inmonth'));
+      w.querySelectorAll(`[data-m="${m}"]`).forEach(y => y.classList.add('inmonth'));
+    });
+  }
+  function clearFocus() {
+    ['months', 'mavg'].forEach(id => { const w = document.getElementById(id); w.classList.remove('focus'); w.querySelectorAll('.inmonth').forEach(y => y.classList.remove('inmonth')); });
+    if (active) active.classList.remove('on');
+  }
   function drawYear() {
     document.getElementById('year').textContent = year;
     document.getElementById('yprev').disabled = year === years[0];
     document.getElementById('ynext').disabled = year === years[years.length - 1];
-    const jan1 = new Date(Date.UTC(year, 0, 1)), start = new Date(jan1.getTime() - ((jan1.getUTCDay() + 6) % 7) * 86400000);
-    const cal = document.getElementById('cal'), months = document.getElementById('months'), info = document.getElementById('calinfo');
-    cal.innerHTML = ''; months.innerHTML = ''; info.textContent = 'Hover or tap a day to see its weather.';
-    cal.setAttribute('aria-label', `Daily market weather in ${year}`);
-    let lastM = -1;
+    const wrapEl = document.getElementById('months'), info = document.getElementById('calinfo');
+    wrapEl.innerHTML = ''; wrapEl.classList.remove('focus'); info.textContent = 'Hover or tap a day to see its weather.';
     const counts = Object.fromEntries(COND.map(x => [x.name, 0]));
+    const DAY = 86400000;
+    const labels = document.getElementById('mlabels'); labels.innerHTML = '';
+    const jan1 = new Date(Date.UTC(year, 0, 1)), start = new Date(jan1.getTime() - ((jan1.getUTCDay() + 6) % 7) * DAY);
+    let lastM = -1;
+    const msum = Array(12).fill(0), mcnt = Array(12).fill(0);
     for (let w = 0; w < 53; w++) for (let k = 0; k < 5; k++) {
-      const dt = new Date(start.getTime() + (w * 7 + k) * 86400000), d = iso(dt);
+      const dt = new Date(start.getTime() + (w * 7 + k) * DAY), d = iso(dt);
       if (dt.getUTCFullYear() === year && dt.getUTCMonth() !== lastM) {
         lastM = dt.getUTCMonth();
-        months.appendChild(el('span', { style: `position:absolute;top:0;font-size:11px;color:var(--muted);left:${w * 20 + 2}px` }, dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })));
+        labels.appendChild(el('span', { style: `position:absolute;top:0;font-size:11px;color:var(--muted);left:${w * 20 + 2}px` }, dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })));
       }
       const cell = el('div'), inner = el('div');
-      cell.appendChild(inner); cal.appendChild(cell);
+      cell.appendChild(inner); wrapEl.appendChild(cell);
       if (dt.getUTCFullYear() !== year) continue;
       cell.dataset.m = dt.getUTCMonth();
-      const p = byDate.get(d);
-      let label;
+      const p = byDate.get(d); let label;
       if (p) {
-        const pc = condOf(p.s); counts[pc.name]++;
+        const pc = condOf(p.s); counts[pc.name]++; msum[dt.getUTCMonth()] += p.s; mcnt[dt.getUTCMonth()]++;
         inner.style.background = pc.color; cell.classList.add('hit');
         label = `${fmtDate(d, { weekday: 'short' })} · ${Math.round(p.s)}° · ${pc.name}`;
-      } else if (d > lastDate) { inner.style.border = '1px dashed #2E3A4E'; label = `${fmtDate(d, { weekday: 'short' })} · Not yet`; }
+      } else if (d > lastDate) { inner.style.boxShadow = 'inset 0 0 0 1px #2E3A4E'; label = `${fmtDate(d, { weekday: 'short' })} · Not yet`; }
       else { label = `${fmtDate(d, { weekday: 'short' })} · Market closed`; }
       const show = () => {
         if (active) active.classList.remove('on'); cell.classList.add('on'); active = cell; info.textContent = label;
-        // highlight the whole month, dim the rest
-        cal.classList.add('focus');
-        cal.querySelectorAll('.inmonth').forEach(x => x.classList.remove('inmonth'));
-        cal.querySelectorAll(`[data-m="${cell.dataset.m}"]`).forEach(x => x.classList.add('inmonth'));
+        focusMonth(+cell.dataset.m);
       };
       cell.addEventListener('mouseenter', show); cell.addEventListener('click', show);
+    }
+    // Monthly averages
+    const ma = document.getElementById('mavg'); ma.innerHTML = '';
+    for (let m = 0; m < 12; m++) {
+      const name = new Date(Date.UTC(year, m, 1)).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+      if (!mcnt[m]) { ma.appendChild(el('div', { 'data-m': m }, `<span class="muted">${name}</span><div style="height:8px;border-radius:4px;box-shadow:inset 0 0 0 1px #2E3A4E"></div><span class="muted">–</span>`)); continue; }
+      const avg = Math.round(msum[m] / mcnt[m]), ac = condOf(avg);
+      const box = el('div', {}, `<span class="muted">${name}</span><div style="height:8px;border-radius:4px;background:${ac.color}"></div><span style="font-size:14px;color:var(--soft)"><strong style="color:var(--text)">${avg}°</strong> <span style="font-size:12px;color:${textCol(ac)}">${ac.name}</span></span>`);
+      box.dataset.m = m;
+      box.addEventListener('mouseenter', () => { focusMonth(m); info.textContent = `${new Date(Date.UTC(year, m, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · average ${avg}° · ${ac.name} · ${mcnt[m]} trading days`; });
+      ma.appendChild(box);
     }
     const total = Object.values(counts).reduce((a, b) => a + b, 0), partial = year === +lastDate.slice(0, 4);
     document.getElementById('yearline').innerHTML = `<strong style="color:var(--text)">${year} in weather</strong> · ${total} trading days${partial ? ' so far' : ''}`;
     document.getElementById('mixbar').innerHTML = COND.map(x => `<div style="height:14px;background:${x.color};width:${100 * counts[x.name] / Math.max(1, total)}%"></div>`).join('');
     document.getElementById('mixlegend').innerHTML = COND.map(x => `<span style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)"><span style="width:10px;height:10px;border-radius:3px;background:${x.color}"></span>${x.name} <strong style="color:var(--text)">${counts[x.name]}</strong></span>`).join('');
+    const sc = document.getElementById('calscroll'); sc.scrollLeft = partial ? sc.scrollWidth : 0;
     const endY = yearClose(year), endPrev = yearClose(year - 1);
     const ch = endY && endPrev ? Math.round((endY / endPrev - 1) * 1000) / 10 : null;
     document.getElementById('ndxlabel').textContent = `Nasdaq-100 ${year}${partial ? ' so far' : ''}`;
     const ny = document.getElementById('ndxyear'); ny.textContent = pct(ch); ny.style.color = ch == null ? 'var(--muted)' : ch >= 0 ? 'var(--rain)' : 'var(--heat)';
-    const scroller = document.getElementById('calscroll');
-    scroller.scrollLeft = partial ? scroller.scrollWidth : 0;
   }
-  document.getElementById('cal').addEventListener('mouseleave', () => {
-    const cal = document.getElementById('cal');
-    cal.classList.remove('focus'); cal.querySelectorAll('.inmonth').forEach(x => x.classList.remove('inmonth'));
-    if (active) active.classList.remove('on');
-  });
+  document.getElementById('months').addEventListener('mouseleave', clearFocus);
+  document.getElementById('mavg').addEventListener('mouseleave', clearFocus);
+
+
   document.getElementById('yprev').addEventListener('click', () => { year = years[Math.max(0, years.indexOf(year) - 1)]; drawYear(); });
   document.getElementById('ynext').addEventListener('click', () => { year = years[Math.min(years.length - 1, years.indexOf(year) + 1)]; drawYear(); });
   drawYear();
