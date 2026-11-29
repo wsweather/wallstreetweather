@@ -1,4 +1,4 @@
 # pulse
 Wall Street Weather
 
-https://thepulseindex.github.io/pulse/
+https://wsweather.github.io/wallstreetweather
