@@ -23,6 +23,7 @@
   .muted { color:var(--muted); font-size:13px; line-height:1.5; }
   .muted strong { color:var(--soft); }
   .grid { display:grid; gap:12px; }
+  .tile svg { flex-shrink:0; }
   .tile { background:var(--tile); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; }
   .label { font-size:12px; font-weight:600; letter-spacing:.5px; }
   .chart { position:relative; height:220px; margin:10px 0 0 38px; }
@@ -73,8 +74,9 @@
             <span id="bigicon"></span>
             <span class="num" id="score" style="font-size:96px;font-weight:700;line-height:.9">–</span>
             <div style="display:flex;flex-direction:column;gap:2px">
-              <span class="num" id="cond" style="font-size:30px;font-weight:700">&nbsp;</span>
-              <span class="muted" id="mood" style="font-size:14px"></span>
+              <span class="num" id="cond" style="font-size:34px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:1px">&nbsp;</span>
+              <span class="num" id="mood" style="font-size:20px;font-weight:600;line-height:1.2;text-transform:uppercase;letter-spacing:2px;color:var(--soft)"></span>
+              <span id="daychg" style="font-size:14px;font-weight:600;margin-top:4px"></span>
             </div>
           </div>
           <div id="turn"></div>
@@ -329,6 +331,18 @@ async function load() {
   };
   fitChart(); window.addEventListener('resize', fitChart);
   if (document.fonts) document.fonts.ready.then(fitChart);
+  // Change since the previous close, in weather words (describes what happened, not a forecast)
+  if (hist.length > 1) {
+    const nowV = Math.round(hist[hist.length - 1].s), prevV = Math.round(hist[hist.length - 2].s), dd = nowV - prevV;
+    const cN = condOf(nowV), cP = condOf(prevV);
+    const WORDS = { Storm: ['Storm easing', 'Storm building'], Rain: ['Rain easing', 'Rain getting heavier'], Clear: ['Warming', 'Cooling'], Sunshine: ['Sunshine strengthening', 'Sunshine fading'], Heat: ['Heat rising', 'Heat easing'] };
+    let txt, col;
+    if (dd === 0) { txt = 'Unchanged'; col = 'var(--soft)'; }
+    else if (cN.name !== cP.name) { txt = `Turned to ${cN.name} from ${cP.name}`; col = cN.color; }
+    else { txt = WORDS[cN.name][dd > 0 ? 0 : 1]; col = dd > 0 ? 'var(--sun)' : 'var(--rain)'; }
+    const dc = document.getElementById('daychg');
+    dc.textContent = `${dd > 0 ? '+' : ''}${dd}° vs last close · ${txt}`; dc.style.color = col;
+  }
   if (hist.length > 5) {
     const now = hist[hist.length - 1].s, then = hist[hist.length - 6].s, d = Math.round(now - then);
     let msg, col;
