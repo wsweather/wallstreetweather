@@ -142,7 +142,7 @@
       </div>
     </div>
     <div class="cal-scroll" id="calscroll">
-      <div style="min-width:1120px">
+      <div style="min-width:1100px">
         <div id="mlabels" style="position:relative;height:16px;margin-left:38px"></div>
         <div style="display:flex;gap:8px">
           <div style="display:grid;grid-template-rows:repeat(5,20px);width:30px;font-size:11px;color:var(--muted);align-items:center">
@@ -152,7 +152,7 @@
         </div>
         <div style="display:flex;gap:8px;margin-top:18px">
           <div style="width:30px;font-size:11px;line-height:1.3;color:var(--muted);display:flex;align-items:center">Weekly avg</div>
-          <div id="ribbon" role="img" aria-label="Weekly average reading through the year" style="position:relative;width:1080px;height:80px"></div>
+          <div id="ribbon" role="img" aria-label="Weekly average reading through the year" style="position:relative;width:1060px;height:80px"></div>
         </div>
       </div>
     </div>
@@ -398,7 +398,7 @@ async function load() {
   }
   // Weekly average line: one point per calendar column (week), smooth curve
   function drawRibbon(start) {
-    const box = document.getElementById('ribbon'), W = 1080, H = 80, T = 10, B = 8, info = document.getElementById('calinfo');
+    const box = document.getElementById('ribbon'), W = 1060, H = 80, T = 10, B = 8, info = document.getElementById('calinfo');
     const y = v => T + (H - T - B) * (1 - v / 100);
     const wk = {};
     hist.forEach(p => {
@@ -444,10 +444,13 @@ async function load() {
     const counts = Object.fromEntries(COND.map(x => [x.name, 0]));
     const DAY = 86400000;
     const labels = document.getElementById('mlabels'); labels.innerHTML = '';
-    const jan1 = new Date(Date.UTC(year, 0, 1)), start = new Date(jan1.getTime() - ((jan1.getUTCDay() + 6) % 7) * DAY);
+    // First column = the week holding the first weekday of the year. When 1 Jan is a weekend that is the next Monday,
+    // so no empty column: every year fits in 53 columns (otherwise 2012 and 2040 lost 31 Dec).
+    const jan1 = new Date(Date.UTC(year, 0, 1)), wd = jan1.getUTCDay();
+    const start = new Date(jan1.getTime() + (wd === 6 ? 2 : wd === 0 ? 1 : -(wd - 1)) * DAY);
     let lastM = -1;
     const msum = Array(12).fill(0), mcnt = Array(12).fill(0);
-    for (let w = 0; w < 54; w++) for (let k = 0; k < 5; k++) {
+    for (let w = 0; w < 53; w++) for (let k = 0; k < 5; k++) {
       const dt = new Date(start.getTime() + (w * 7 + k) * DAY), d = iso(dt);
       if (dt.getUTCFullYear() === year && dt.getUTCMonth() !== lastM) {
         lastM = dt.getUTCMonth();
