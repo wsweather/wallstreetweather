@@ -490,7 +490,7 @@ async function load() {
     const endY = yearClose(year), endPrev = yearClose(year - 1);
     const ch = endY && endPrev ? Math.round((endY / endPrev - 1) * 1000) / 10 : null;
     document.getElementById('ndxlabel').textContent = `Nasdaq-100 ${year}${partial ? ' so far' : ''}`;
-    const ny = document.getElementById('ndxyear'); ny.textContent = pct(ch); ny.style.color = ch == null ? 'var(--muted)' : ch >= 0 ? 'var(--rain)' : 'var(--heat)';
+    const ny = document.getElementById('ndxyear'); ny.textContent = pct(ch); ny.style.color = ch == null ? 'var(--muted)' : 'var(--text)';   // plain white: a fact, not a weather reading
   }
   document.getElementById('months').addEventListener('mouseleave', clearFocus);
   document.getElementById('mavg').addEventListener('mouseleave', clearFocus);
