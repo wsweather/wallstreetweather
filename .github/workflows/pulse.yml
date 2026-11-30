@@ -2,8 +2,9 @@ name: Update Wall Street Weather
 
 on:
   schedule:
-    # Weekdays at 21:30 UTC: after the US close (23:30 Helsinki in winter, 00:30 in summer)
-    - cron: "30 21 * * 1-5"
+    # Weekdays at 22:10 UTC: 70+ min after the US close so Yahoo has final closes
+    # (00:10 Helsinki in winter, 01:10 in summer; :10 avoids GitHub's top-of-hour rush)
+    - cron: "10 22 * * 1-5"
   workflow_dispatch:      # adds a "Run workflow" button for manual runs
     inputs:
       x_mode:
