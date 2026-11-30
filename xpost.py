@@ -396,7 +396,7 @@ def build_daily(latest, hist, rows):
         w = w[0].lower() + w[1:]
         text = f"{c['emoji']} Wall Street Weather: {s}° {c['name']}. {mood}, {w} ({signed(dd).replace(chr(0x2212), '-')}° vs last close). {CASHTAGS}"
     alt = (f"Wall Street Weather at the close on {day_label(today['date'])}: {s}° {c['name']} ({c['mood']}), "
-           f"{change.replace(chr(0x2212), 'minus ')}. Line chart of the last 30 sessions and tiles for the last 5.")
+           f"{change.replace(' · ', ', ').replace(chr(0x2212), 'minus ')}. Line chart of the last 30 sessions and tiles for the last 5.")
     return page(body), text, alt
 
 
@@ -455,7 +455,7 @@ def build_weekly(latest, hist, rows, run_day):
     text = (f"{c['emoji']} Wall Street Weather weekly wrap: {avg}° {c['name']} on average. "
             f"{c['mood'].capitalize()}, {tail}. {CASHTAGS}")
     alt = (f"Wall Street Weather weekly wrap for the week of {wk['mon'].day} {wk['mon']:%B}: average {avg}° {c['name']} "
-           f"({c['mood']}), {vs.replace(chr(0x2212), 'minus ')}. {stats}. Line chart of weekly averages over 13 weeks.")
+           f"({c['mood']}), {vs[0].lower() + vs[1:].replace(chr(0x2212), 'minus ')}. {stats}. Line chart of weekly averages over 13 weeks.")
     return page(body), text, alt
 
 
@@ -538,11 +538,16 @@ def x_post_json(url, payload, keys):
 
 
 def post_to_x(text, png, alt):
+    import requests
     keys = x_keys()
-    with open(png, "rb") as f:
-        media = base64.b64encode(f.read()).decode()
-    up = x_post_json("https://api.x.com/2/media/upload", {"media": media, "media_category": "tweet_image"}, keys)
-    media_id = up["data"]["id"]
+    url = "https://api.x.com/2/media/upload"
+    with open(png, "rb") as f:   # multipart: the body is not part of the OAuth 1.0a signature
+        r = requests.post(url, files={"media": (os.path.basename(png), f, "image/png")},
+                          data={"media_category": "tweet_image"}, timeout=120,
+                          headers={"Authorization": oauth1_header("POST", url, keys)})
+    if r.status_code >= 300:
+        raise RuntimeError(f"{url} -> HTTP {r.status_code}: {r.text[:500]}")
+    media_id = r.json()["data"]["id"]
     print(f"     media uploaded: {media_id}")
     try:
         x_post_json("https://api.x.com/2/media/metadata",

@@ -74,9 +74,20 @@ def rating(score):
     return "Extreme greed"
 
 
-def fetch_yahoo(ticker):
+def fetch_yahoo(ticker, attempts=3):
+    import time
     import yfinance as yf
-    hist = yf.Ticker(ticker).history(start=START, auto_adjust=True)
+    for i in range(attempts):
+        try:
+            hist = yf.Ticker(ticker).history(start=START, auto_adjust=True)
+            if hist.empty:
+                raise ValueError(f"empty data for {ticker}")
+            break
+        except Exception as e:
+            print(f"     Yahoo {ticker} attempt {i + 1}/{attempts} failed: {e}")
+            if i == attempts - 1:
+                raise
+            time.sleep(10)
     s = hist["Close"].dropna()
     idx = pd.DatetimeIndex(s.index)
     if idx.tz is not None:
@@ -274,12 +285,12 @@ def main():
         "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "date": today.strftime("%Y-%m-%d"),
         "score": round(score),
-        "rating": rating(score),
+        "rating": rating(round(score)),   # same rounding as the shown score
         "previous_close": back(1),
         "week_ago": back(5),
         "month_ago": back(21),
         "low_30d": round(float(valid.iloc[-30:].min())),   # lowest of the last 30 sessions
-        "high_30d": round(float(valid.iloc[-21:].max())),
+        "high_30d": round(float(valid.iloc[-30:].max())),
         "turn": turn_signal(pulse),
         "credit_source": credit_source,
         "inputs": inputs_out,
