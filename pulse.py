@@ -1,12 +1,12 @@
 """
-PULSE market sentiment index (v0.1 beta)
+Wall Street Weather: the US stock market mood as a 0-100 degree reading (method v0.3 "Cirrus")
 
 Fetches free public market data, scores seven inputs 0-100 against their own
-recent history, combines them into one PULSE score and writes the files the
+recent history, combines them into one Wall Street Weather reading and writes the files the
 website reads:
 
     data/latest.json   today's reading, inputs and history stats
-    data/history.json  daily PULSE scores (for the charts)
+    data/history.json  daily readings (for the charts)
     data/history.csv   full daily table with every input (for your own analysis)
 
 Run locally:   pip install -r requirements.txt   then   python pulse.py
@@ -92,7 +92,7 @@ def fetch_fred(series_id, attempts=3):
     last_error = None
     for i in range(attempts):
         try:
-            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (PULSE index)"}, timeout=(10, 90))
+            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (Wall Street Weather)"}, timeout=(10, 90))
             r.raise_for_status()
             break
         except Exception as e:
@@ -184,7 +184,7 @@ def turn_signal(pulse):
 
 
 def episodes_after(pulse, ndx, threshold, gap=20):
-    """First day PULSE drops below threshold (after `gap` sessions above it),
+    """First day the reading drops below threshold (after `gap` sessions above it),
     and the Nasdaq-100 return over the next FWD sessions."""
     p = pulse.dropna()
     below = p < threshold
@@ -251,7 +251,7 @@ def main():
 
     valid = pulse.dropna()
     if valid.empty:
-        sys.exit("No PULSE score could be calculated: nothing published.")
+        sys.exit("No reading could be calculated: nothing published.")
     today = valid.index[-1]
     score = float(valid.iloc[-1])
     if not (0 <= score <= 100):
@@ -317,7 +317,7 @@ def main():
     table["ndx"] = ndx.round(2)
     table.dropna(subset=["pulse"]).to_csv(os.path.join(DATA_DIR, "history.csv"), index_label="date")
 
-    print(f"\nPULSE {latest['date']}: {latest['score']} ({latest['rating']}) {latest['turn']}")
+    print(f"\nWall Street Weather {latest['date']}: {latest['score']} ({latest['rating']}) {latest['turn']}")
 
 
 if __name__ == "__main__":
