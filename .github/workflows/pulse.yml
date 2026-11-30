@@ -75,7 +75,7 @@ jobs:
 
       - name: Keep the post image
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: x-post-${{ github.run_number }}
           path: out/
@@ -85,5 +85,7 @@ jobs:
       - name: Save the post record
         run: |
           git add data/xposted.json 2>/dev/null || true
-          git commit -m "Posted to X $(date -u +%Y-%m-%d)" || echo "Nothing posted"
-          git push
+          git commit -m "Posted to X $(date -u +%Y-%m-%d)" || { echo "Nothing posted"; exit 0; }
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; echo "push failed, retry $i"; sleep 10; done
+          echo "::error::Posted to X but could not save data/xposted.json: do not re-run this workflow today"
+          exit 1
