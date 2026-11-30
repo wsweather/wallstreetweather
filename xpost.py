@@ -1,0 +1,628 @@
+"""
+Wall Street Weather: post the daily reading to X (@WSWeatherApp).
+
+Runs after pulse.py in the GitHub Action. Reads data/latest.json, data/history.json
+and data/history.csv, decides what to post, renders a 1080x1080 image with headless
+Chrome and posts it through the official X API (v2, OAuth 1.0a user context).
+
+    Mon-Thu   daily post
+    Friday    Weekly wrap (on Thursday instead when Friday is a market holiday)
+    Holidays  nothing (also nothing when the data did not update today)
+
+Dry run is the default: the image and text are written to out/ and nothing is posted.
+Live posting needs --live (or X_POST_LIVE=true) and these environment variables,
+stored as GitHub Secrets:
+    X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET
+
+Run locally:
+    python xpost.py                      dry run for today (skips if not a posting day)
+    python xpost.py --force              dry run with the latest data, whatever the day
+    python xpost.py --force --kind weekly
+"""
+
+import argparse
+import base64
+import csv
+import hashlib
+import hmac
+import html
+import json
+import os
+import secrets
+import shutil
+import struct
+import subprocess
+import sys
+import time
+import urllib.parse
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(ROOT, "data")
+OUT = os.path.join(ROOT, "out")
+FONTS = os.path.join(ROOT, "post", "fonts")
+POSTED = os.path.join(DATA, "xposted.json")
+NY = ZoneInfo("America/New_York")
+CASHTAGS = "$QQQ $NDX"
+
+# ---------------------------------------------------------------- weather scale
+# Same scale and colors as the website (index.html)
+COND = [
+    {"name": "Storm", "max": 24, "hex": "#7B6FD6", "mood": "extreme fear", "emoji": "⛈️"},
+    {"name": "Rain", "max": 44, "hex": "#4F86C6", "mood": "fear", "emoji": "\U0001f327️"},
+    {"name": "Clear", "max": 55, "hex": "#BFD3E6", "mood": "neutral", "emoji": "\U0001f324️"},
+    {"name": "Sunshine", "max": 75, "hex": "#F5C342", "mood": "greed", "emoji": "☀️"},
+    {"name": "Heat", "max": 100, "hex": "#F0642E", "mood": "extreme greed", "emoji": "\U0001f525"},
+]
+WORDS = {  # [warmer, cooler], as on the site
+    "Storm": ["Storm easing", "Storm building"],
+    "Rain": ["Rain easing", "Rain getting heavier"],
+    "Clear": ["Warming", "Cooling"],
+    "Sunshine": ["Sunshine strengthening", "Sunshine fading"],
+    "Heat": ["Heat rising", "Heat easing"],
+}
+# "What moved it": phrase when the input's score went up (warmer) / down (cooler)
+MOVES = {
+    "mom_spx": ("S&P 500 trend firming", "S&P 500 trend slipping"),
+    "mom_ndx": ("Nasdaq trend firming", "Nasdaq trend slipping"),
+    "vix": ("Volatility cooling", "Volatility rising"),
+    "term": ("Short-term panic easing", "Short-term panic building"),
+    "credit": ("Junk bonds firming", "Junk bonds slipping"),
+    "safe_haven": ("Stocks gaining on bonds", "Bonds gaining on stocks"),
+}
+UP, DOWN, SOFT, MUTED, TEXT = "#F5C342", "#4F86C6", "#C9D0DB", "#9AA3B2", "#E8ECF2"
+
+
+def cond_of(v):
+    r = round(v)
+    return next((c for c in COND if r <= c["max"]), COND[-1])
+
+
+def signed(n):
+    return f"+{n}" if n > 0 else (f"−{abs(n)}" if n < 0 else "0")
+
+
+def day_label(d):            # "Fri 27 Nov"
+    return f"{d:%a} {d.day} {d:%b}"
+
+
+def short_day(d):            # "Fri 27"
+    return f"{d:%a} {d.day}"
+
+
+# ---------------------------------------------------------------- NYSE calendar
+def easter(y):
+    a, b, c = y % 19, y // 100, y % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    return date(y, month, (h + l - 7 * m + 114) % 31 + 1)
+
+
+def nth_weekday(y, month, weekday, n):
+    d = date(y, month, 1)
+    d += timedelta(days=(weekday - d.weekday()) % 7)
+    return d + timedelta(weeks=n - 1)
+
+
+def last_weekday(y, month, weekday):
+    d = date(y + (month == 12), month % 12 + 1, 1) - timedelta(days=1)
+    return d - timedelta(days=(d.weekday() - weekday) % 7)
+
+
+def observed(d):
+    if d.weekday() == 5:
+        return d - timedelta(days=1)
+    if d.weekday() == 6:
+        return d + timedelta(days=1)
+    return d
+
+
+def nyse_holidays(y):
+    """Full-day NYSE closures by the standard rules. One-off closures (days of
+    mourning) are not listed: those are caught by the 'data did not update' check."""
+    h = set()
+    ny = date(y, 1, 1)
+    if ny.weekday() != 5:               # NYSE does not move a Saturday New Year to Friday
+        h.add(observed(ny))
+    h.add(nth_weekday(y, 1, 0, 3))      # Martin Luther King Jr. Day
+    h.add(nth_weekday(y, 2, 0, 3))      # Washington's Birthday
+    h.add(easter(y) - timedelta(days=2))  # Good Friday
+    h.add(last_weekday(y, 5, 0))        # Memorial Day
+    if y >= 2022:
+        h.add(observed(date(y, 6, 19)))  # Juneteenth
+    h.add(observed(date(y, 7, 4)))      # Independence Day
+    h.add(nth_weekday(y, 9, 0, 1))      # Labor Day
+    h.add(nth_weekday(y, 11, 3, 4))     # Thanksgiving
+    h.add(observed(date(y, 12, 25)))    # Christmas
+    if date(y + 1, 1, 1).weekday() == 6:
+        pass                            # observed on Mon 2 Jan of next year, handled there
+    return h
+
+
+def is_trading_day(d):
+    return d.weekday() < 5 and d not in nyse_holidays(d.year)
+
+
+def last_trading_day_of_week(d):
+    """True when no trading day is left in d's Mon-Fri week after d."""
+    nxt = d + timedelta(days=1)
+    while nxt.weekday() < 5:
+        if is_trading_day(nxt):
+            return False
+        nxt += timedelta(days=1)
+    return True
+
+
+# ---------------------------------------------------------------- data
+def load():
+    with open(os.path.join(DATA, "latest.json")) as f:
+        latest = json.load(f)
+    with open(os.path.join(DATA, "history.json")) as f:
+        hist = json.load(f)
+    rows = []
+    path = os.path.join(DATA, "history.csv")
+    if os.path.exists(path):
+        with open(path) as f:
+            rows = list(csv.DictReader(f))
+    for p in hist:
+        p["date"] = date.fromisoformat(p["d"])
+    return latest, hist, rows
+
+
+def what_moved(latest, rows):
+    """Top 2 inputs by their change in weighted contribution since the previous close."""
+    if len(rows) < 2:
+        return []
+    now, prev = rows[-1], rows[-2]
+    used = [i for i in latest["inputs"] if i["weight"] > 0 and i["key"] in MOVES]
+    total_w = sum(i["weight"] for i in used) or 1
+    moves = []
+    for i in used:
+        try:
+            a, b = float(now[i["key"]]), float(prev[i["key"]])
+        except (KeyError, ValueError):
+            continue
+        d = a - b
+        if abs(d) < 1:
+            continue
+        moves.append((abs(d) * i["weight"] / total_w, i["key"], d))
+    moves.sort(reverse=True)
+    return [(MOVES[k][0 if d > 0 else 1], d > 0) for _, k, d in moves[:2]]
+
+
+def weekly_averages(hist):
+    weeks = []
+    for p in hist:
+        mon = p["date"] - timedelta(days=p["date"].weekday())
+        if weeks and weeks[-1]["mon"] == mon:
+            weeks[-1]["days"].append(p)
+        else:
+            weeks.append({"mon": mon, "days": [p]})
+    for w in weeks:
+        w["avg"] = sum(p["s"] for p in w["days"]) / len(w["days"])
+    return weeks
+
+
+# ---------------------------------------------------------------- drawing
+CLOUD = "M6.5 15.5h11a3.5 3.5 0 0 0 .4-7A5.5 5.5 0 0 0 7.3 8 3.8 3.8 0 0 0 6.5 15.5z"
+
+
+def icon(name, size, label=None):
+    import math
+    sw, c = 1.6, next(x["hex"] for x in COND if x["name"] == name)
+
+    def ray(cx, cy, r1, r2, a):
+        t = math.radians(a)
+        return (f'<path d="M{cx + r1 * math.cos(t):.1f} {cy + r1 * math.sin(t):.1f}'
+                f'L{cx + r2 * math.cos(t):.1f} {cy + r2 * math.sin(t):.1f}" stroke="{c}" stroke-width="{sw}"/>')
+
+    if name == "Storm":
+        b = (f'<path d="{CLOUD}" stroke="#C9D0DB" stroke-width="{sw}"/><path d="M12.8 16.5l-2.3 3.2h2.6l-1.6 3" '
+             f'stroke="#F5C342" stroke-width="{sw}"/><path d="M8 17.5l-.8 2M16.5 17.5l-.8 2" stroke="{c}" stroke-width="{sw}"/>')
+    elif name == "Rain":
+        b = (f'<path d="{CLOUD}" stroke="#C9D0DB" stroke-width="{sw}"/>'
+             f'<path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5" stroke="{c}" stroke-width="{sw}"/>')
+    elif name == "Clear":
+        b = (f'<circle cx="12" cy="10.5" r="4.5" stroke="{c}" stroke-width="{sw}"/>'
+             f'<path d="M4 18.5h16M7.5 21.5h9" stroke="{c}" stroke-width="{sw}"/>')
+    elif name == "Sunshine":
+        b = f'<circle cx="12" cy="12" r="4" stroke="{c}" stroke-width="{sw}"/>' + "".join(ray(12, 12, 6.5, 9, a) for a in range(0, 360, 45))
+    else:
+        b = (f'<path d="M8.6 12a3.4 3.4 0 1 1 6.8 0" stroke="{c}" stroke-width="{sw}"/>'
+             + "".join(ray(12, 9, 5.2, 7.4, a) for a in range(180, 361, 45))
+             + f'<path d="M3.5 16c1.4-1 2.8-1 4.2 0s2.8 1 4.2 0 2.8-1 4.2 0 2.8 1 4.2 0M3.5 20c1.4-1 2.8-1 4.2 0s2.8 1 4.2 0 '
+               f'2.8-1 4.2 0 2.8 1 4.2 0" stroke="{c}" stroke-width="{sw}"/>')
+    a11y = f'role="img" aria-label="{name}"' if label else 'aria-hidden="true"'
+    return (f'<svg viewBox="0 0 24 24" width="{size}" height="{size}" fill="none" stroke-linecap="round" '
+            f'stroke-linejoin="round" {a11y}>{b}</svg>')
+
+
+def line_chart(values, first_label, last_label, height, dots, uid):
+    """Smooth line, each segment a gradient between the weather colors of its ends."""
+    W, L, R, top = 936, 44, 924, 12
+    base = height - 28
+    n = len(values)
+    xs = [L + (R - L) * i / max(1, n - 1) for i in range(n)]
+    ys = [top + (base - top) * (1 - max(0, min(100, v)) / 100) for v in values]
+    g = ""
+    for v, dash in ((0, ""), (50, ' stroke-dasharray="5 5"'), (100, ' stroke-dasharray="5 5"')):
+        y = top + (base - top) * (1 - v / 100)
+        g += (f'<line x1="{L}" x2="{R}" y1="{y:.1f}" y2="{y:.1f}" stroke="#263041" stroke-width="1.5"{dash}/>'
+              f'<text x="36" y="{y + 6:.1f}" text-anchor="end" font-size="17" font-family="Inter, sans-serif" fill="#9AA3B2">{v}°</text>')
+    defs, segs, curve = "", "", []
+    for i in range(n - 1):
+        p0, p3 = max(0, i - 1), min(n - 1, i + 2)
+        clamp = lambda y: max(top, min(base, y))   # keep the curve between 0° and 100°
+        c1x, c1y = xs[i] + (xs[i + 1] - xs[p0]) / 6, clamp(ys[i] + (ys[i + 1] - ys[p0]) / 6)
+        c2x, c2y = xs[i + 1] - (xs[p3] - xs[i]) / 6, clamp(ys[i + 1] - (ys[p3] - ys[i]) / 6)
+        seg = f"C{c1x:.1f} {c1y:.1f} {c2x:.1f} {c2y:.1f} {xs[i + 1]:.1f} {ys[i + 1]:.1f}"
+        curve.append(seg)
+        defs += (f'<linearGradient id="{uid}{i}" gradientUnits="userSpaceOnUse" x1="{xs[i]:.1f}" x2="{xs[i + 1]:.1f}" y1="0" y2="0">'
+                 f'<stop offset="0" stop-color="{cond_of(values[i])["hex"]}"/><stop offset="1" stop-color="{cond_of(values[i + 1])["hex"]}"/></linearGradient>')
+        segs += f'<path d="M{xs[i]:.1f} {ys[i]:.1f} {seg}" fill="none" stroke="url(#{uid}{i})" stroke-width="5" stroke-linecap="round"/>'
+    area = ""
+    if n > 1:
+        area = (f'<path d="M{xs[0]:.1f} {ys[0]:.1f} {" ".join(curve)} L{xs[-1]:.1f} {base:.1f} L{xs[0]:.1f} {base:.1f} Z" '
+                f'fill="#E8ECF2" opacity="0.05"/>')
+    pts = ""
+    if dots:
+        pts = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{cond_of(v)["hex"]}"/>' for x, y, v in zip(xs[:-1], ys[:-1], values[:-1]))
+        pts += f'<circle cx="{xs[-1]:.1f}" cy="{ys[-1]:.1f}" r="10" fill="{cond_of(values[-1])["hex"]}"/>'
+    else:
+        pts = f'<circle cx="{xs[-1]:.1f}" cy="{ys[-1]:.1f}" r="10" fill="{cond_of(values[-1])["hex"]}" stroke="#0B111C" stroke-width="3"/>'
+    labels = (f'<text x="{L}" y="{height - 2}" font-size="17" font-family="Inter, sans-serif" fill="#9AA3B2">{first_label}</text>'
+              f'<text x="{R}" y="{height - 2}" text-anchor="end" font-size="17" font-family="Inter, sans-serif" fill="#9AA3B2">{last_label}</text>')
+    return (f'<svg viewBox="0 0 {W} {height}" width="{W}" height="{height}" role="img" aria-label="Line chart of readings">'
+            f'<defs>{defs}</defs>{g}{area}{segs}{pts}{labels}</svg>')
+
+
+TILE = "flex: 1; background: #17202E; border-radius: 14px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px"
+
+
+def tile(d, value, highlight):
+    c = cond_of(value)
+    ring = f"; outline: 3px solid {c['hex']}" if highlight else ""
+    return (f'<div style="{TILE}{ring}"><span style="font-size: 20px; color: #9AA3B2">{short_day(d)}</span>{icon(c["name"], 48)}'
+            f'<span class="sg" style="font-size: 30px; font-weight: 700">{round(value)}°</span></div>')
+
+
+def closed_tile(d):
+    return ('<div style="flex: 1; background: #121925; border: 2px dashed #263041; border-radius: 14px; padding: 12px 8px; '
+            'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px">'
+            f'<span style="font-size: 20px; color: #5A6577">{short_day(d)}</span><span style="font-size: 18px; color: #5A6577">Closed</span></div>')
+
+
+def font_css():
+    """Local font files when present (the workflow downloads them), Google Fonts otherwise."""
+    css, link = "", ""
+    for fam, fn in (("Space Grotesk", "SpaceGrotesk.ttf"), ("Inter", "Inter.ttf")):
+        p = os.path.join(FONTS, fn)
+        if os.path.exists(p):
+            css += f"@font-face{{font-family:'{fam}';src:url('file://{p}') format('truetype');font-weight:300 700;}}\n"
+    if not css:
+        link = ('<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;'
+                'family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">')
+    return link, css
+
+
+def page(body):
+    link, css = font_css()
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">{link}
+<style>{css}
+html,body{{margin:0;width:1080px;height:1080px;overflow:hidden;background:#0B111C}}
+.sg{{font-family:'Space Grotesk',sans-serif}}
+</style></head><body>
+<div style="width: 1080px; height: 1080px; box-sizing: border-box; padding: 60px 72px 52px; background: #0B111C; color: #E8ECF2; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; justify-content: space-between">
+{body}
+<div style="display: flex; justify-content: space-between; font-size: 22px; color: #9AA3B2"><span>wsweather.app</span><span>Not investment advice</span></div>
+</div></body></html>"""
+
+
+def hero(value, lines):
+    c = cond_of(value)
+    return (f'<div style="display: flex; align-items: center; gap: 36px">{icon(c["name"], 240, True)}'
+            '<div style="display: flex; flex-direction: column; gap: 10px">'
+            '<div style="display: flex; align-items: center; gap: 22px">'
+            f'<span class="sg" style="font-size: 160px; font-weight: 700; line-height: 0.85">{round(value)}°</span>'
+            '<div style="display: flex; flex-direction: column; gap: 6px">'
+            f'<span class="sg" style="font-size: 58px; font-weight: 700; line-height: 1; color: {c["hex"]}">{c["name"].upper()}</span>'
+            f'<span class="sg" style="font-size: 26px; font-weight: 600; letter-spacing: 3px; color: #C9D0DB">{c["mood"].upper()}</span>'
+            f'</div></div>{lines}</div></div>')
+
+
+def title_block(sub):
+    return ('<div style="display: flex; flex-direction: column; gap: 6px">'
+            '<span class="sg" style="font-size: 42px; font-weight: 700; letter-spacing: 2px; white-space: nowrap">WALL STREET WEATHER</span>'
+            f'<span style="font-size: 24px; color: #9AA3B2">{html.escape(sub)}</span></div>')
+
+
+def section(label, inner, extra=""):
+    return (f'<div style="display: flex; flex-direction: column; gap: 6px{extra}">'
+            f'<span style="font-size: 18px; color: #9AA3B2; letter-spacing: 1px">{label}</span>{inner}</div>')
+
+
+# ---------------------------------------------------------------- daily post
+def day_change(hist):
+    now, prev = round(hist[-1]["s"]), round(hist[-2]["s"])
+    dd = now - prev
+    cn, cp = cond_of(now), cond_of(prev)
+    if dd == 0:
+        return dd, "Unchanged", SOFT
+    if cn["name"] != cp["name"]:
+        return dd, f"Turned to {cn['name']} from {cp['name']}", cn["hex"]
+    return dd, WORDS[cn["name"]][0 if dd > 0 else 1], UP if dd > 0 else DOWN
+
+
+def build_daily(latest, hist, rows):
+    today = hist[-1]
+    s = round(today["s"])
+    c = cond_of(s)
+    dd, words, col = day_change(hist)
+    change = "Unchanged vs last close" if dd == 0 else f"{signed(dd)}° vs last close · {words}"
+    lines = f'<span style="font-size: 26px; color: {col}; font-weight: 600">{html.escape(change)}</span>'
+
+    moves = what_moved(latest, rows)
+    if moves:
+        parts = [f'{html.escape(t)} <span style="color: {UP if up else DOWN}">{"↑" if up else "↓"}</span>' for t, up in moves]
+        moved = " · ".join(parts)
+    else:
+        moved = "Little change in the signals"
+    moved_row = ('<div style="display: flex; align-items: baseline; gap: 18px; border-top: 1px solid #263041; border-bottom: 1px solid #263041; padding: 16px 0">'
+                 '<span style="font-size: 18px; color: #9AA3B2; letter-spacing: 1px; white-space: nowrap">WHAT MOVED IT</span>'
+                 f'<span id="moved" style="font-size: 25px; color: #E8ECF2; white-space: nowrap">{moved}</span></div>')
+
+    last30 = hist[-30:]
+    chart = line_chart([p["s"] for p in last30], f'{last30[0]["date"].day} {last30[0]["date"]:%b}',
+                       f'{today["date"].day} {today["date"]:%b}', 190, False, "d")
+    last5 = hist[-5:]
+    tiles = "".join(tile(p["date"], p["s"], i == len(last5) - 1) for i, p in enumerate(last5))
+    body = (title_block(f"Market conditions at the close · {day_label(today['date'])}")
+            + hero(s, lines) + moved_row
+            + section("LAST 30 SESSIONS", chart)
+            + section("LAST 5 SESSIONS", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
+
+    mood = c["mood"].capitalize()
+    if dd == 0:
+        text = f"{c['emoji']} Wall Street Weather: {s}° {c['name']}. {mood}, unchanged vs last close. {CASHTAGS}"
+    else:
+        w = words if words.startswith("Turned") else words.lower()
+        w = w[0].lower() + w[1:]
+        text = f"{c['emoji']} Wall Street Weather: {s}° {c['name']}. {mood}, {w} ({signed(dd).replace(chr(0x2212), '-')}° vs last close). {CASHTAGS}"
+    alt = (f"Wall Street Weather at the close on {day_label(today['date'])}: {s}° {c['name']} ({c['mood']}), "
+           f"{change.replace(chr(0x2212), 'minus ')}. Line chart of the last 30 sessions and tiles for the last 5.")
+    return page(body), text, alt
+
+
+# ---------------------------------------------------------------- weekly wrap
+BADGE = ('<div style="display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; '
+         'background: linear-gradient(90deg, #7B6FD6, #F0642E); white-space: nowrap">'
+         '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#0B111C" stroke-width="2.4" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'
+         '<span class="sg" style="font-size: 28px; font-weight: 700; letter-spacing: 2px; color: #0B111C">WEEKLY WRAP</span></div>')
+
+
+def build_weekly(latest, hist, rows, run_day):
+    weeks = weekly_averages(hist)
+    wk = weeks[-1]
+    avg = round(wk["avg"])
+    c = cond_of(avg)
+    prev = round(weeks[-2]["avg"]) if len(weeks) > 1 else None
+    if prev is None:
+        vs, col = "First week on record", SOFT
+    elif avg == prev:
+        vs, col = f"Same as last week ({prev}°)", SOFT
+    else:
+        vs, col = f"{signed(avg - prev)}° vs last week ({prev}°)", UP if avg > prev else DOWN
+    days = wk["days"]
+    lo = min(days, key=lambda p: p["s"])
+    hi = max(days, key=lambda p: p["s"])
+    n = len(days)
+    stats = f"Low {round(lo['s'])}° {lo['date']:%a} · High {round(hi['s'])}° {hi['date']:%a} · {n} trading day{'s' * (n != 1)}"
+    lines = (f'<span style="font-size: 26px; color: {col}">{html.escape(vs)}</span>'
+             f'<span style="font-size: 22px; color: #9AA3B2">{html.escape(stats)}</span>')
+
+    last13 = weeks[-13:]
+    chart = line_chart([w["avg"] for w in last13], f'{last13[0]["mon"].day} {last13[0]["mon"]:%b}',
+                       f'{wk["mon"].day} {wk["mon"]:%b}', 250, True, "w")
+    by_date = {p["date"]: p for p in days}
+    last_day = days[-1]["date"]
+    tiles = ""
+    for k in range(5):
+        d = wk["mon"] + timedelta(days=k)
+        if d in by_date:
+            tiles += tile(d, by_date[d]["s"], d == last_day)
+        elif d > max(run_day, last_day) and is_trading_day(d):
+            continue   # not reached
+        else:
+            tiles += closed_tile(d)
+    header = ('<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">'
+              + title_block(f"Week of {wk['mon'].day} {wk['mon']:%b} · Mon–Fri") + BADGE + "</div>")
+    body = (header + hero(avg, lines)
+            + section("WEEKLY AVERAGE · LAST 13 WEEKS", chart, "; border-top: 1px solid #263041; padding-top: 16px")
+            + section("THIS WEEK", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
+
+    if prev is None or avg == prev:
+        tail = "same as last week" if prev is not None else "first week on record"
+    else:
+        tail = f"{'up' if avg > prev else 'down'} {abs(avg - prev)}° from last week ({prev}°)"
+    text = (f"{c['emoji']} Wall Street Weather weekly wrap: {avg}° {c['name']} on average. "
+            f"{c['mood'].capitalize()}, {tail}. {CASHTAGS}")
+    alt = (f"Wall Street Weather weekly wrap for the week of {wk['mon'].day} {wk['mon']:%B}: average {avg}° {c['name']} "
+           f"({c['mood']}), {vs.replace(chr(0x2212), 'minus ')}. {stats}. Line chart of weekly averages over 13 weeks.")
+    return page(body), text, alt
+
+
+# ---------------------------------------------------------------- rendering
+def find_chrome():
+    for name in (os.environ.get("CHROME"), "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+        if name and shutil.which(name):
+            return shutil.which(name)
+    sys.exit("Chrome not found: set CHROME to the browser binary.")
+
+
+def png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    return struct.unpack(">II", head[16:24])
+
+
+def render(html_text, name):
+    os.makedirs(OUT, exist_ok=True)
+    src, png = os.path.join(OUT, name + ".html"), os.path.join(OUT, name + ".png")
+    with open(src, "w") as f:
+        f.write(html_text)
+    if os.path.exists(png):
+        os.remove(png)
+    cmd = [find_chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+           "--allow-file-access-from-files", "--force-device-scale-factor=1", "--window-size=1080,1080",
+           "--default-background-color=0B111CFF", "--virtual-time-budget=8000",
+           f"--screenshot={png}", "file://" + src]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if not os.path.exists(png):
+        sys.exit(f"Render failed:\n{r.stderr[-2000:]}")
+    if png_size(png) != (1080, 1080):
+        sys.exit(f"Rendered image is {png_size(png)}, expected 1080x1080.")
+    return png
+
+
+# ---------------------------------------------------------------- X API
+def _enc(s):
+    return urllib.parse.quote(str(s), safe="-._~")
+
+
+def oauth1_header(method, url, keys, nonce=None, timestamp=None):
+    """OAuth 1.0a HMAC-SHA1 header. JSON bodies are not part of the signature."""
+    p = urllib.parse.urlsplit(url)
+    base_url = f"{p.scheme}://{p.netloc}{p.path}"
+    oauth = {
+        "oauth_consumer_key": keys["api_key"],
+        "oauth_nonce": nonce or secrets.token_hex(16),
+        "oauth_signature_method": "HMAC-SHA1",
+        "oauth_timestamp": str(timestamp or int(time.time())),
+        "oauth_token": keys["access_token"],
+        "oauth_version": "1.0",
+    }
+    params = dict(urllib.parse.parse_qsl(p.query))
+    params.update(oauth)
+    pstr = "&".join(f"{k}={v}" for k, v in sorted((_enc(k), _enc(v)) for k, v in params.items()))
+    base = "&".join([method.upper(), _enc(base_url), _enc(pstr)])
+    key = f"{_enc(keys['api_secret'])}&{_enc(keys['access_secret'])}"
+    oauth["oauth_signature"] = base64.b64encode(hmac.new(key.encode(), base.encode(), hashlib.sha1).digest()).decode()
+    return "OAuth " + ", ".join(f'{_enc(k)}="{_enc(v)}"' for k, v in sorted(oauth.items()))
+
+
+def x_keys():
+    names = {"api_key": "X_API_KEY", "api_secret": "X_API_SECRET",
+             "access_token": "X_ACCESS_TOKEN", "access_secret": "X_ACCESS_TOKEN_SECRET"}
+    keys = {k: os.environ.get(v, "").strip() for k, v in names.items()}
+    missing = [names[k] for k, v in keys.items() if not v]
+    if missing:
+        sys.exit("Missing GitHub Secrets: " + ", ".join(missing))
+    return keys
+
+
+def x_post_json(url, payload, keys):
+    import requests
+    r = requests.post(url, json=payload, timeout=60,
+                      headers={"Authorization": oauth1_header("POST", url, keys)})
+    if r.status_code >= 300:
+        raise RuntimeError(f"{url} -> HTTP {r.status_code}: {r.text[:500]}")
+    return r.json()
+
+
+def post_to_x(text, png, alt):
+    keys = x_keys()
+    with open(png, "rb") as f:
+        media = base64.b64encode(f.read()).decode()
+    up = x_post_json("https://api.x.com/2/media/upload", {"media": media, "media_category": "tweet_image"}, keys)
+    media_id = up["data"]["id"]
+    print(f"     media uploaded: {media_id}")
+    try:
+        x_post_json("https://api.x.com/2/media/metadata",
+                    {"id": media_id, "metadata": {"alt_text": {"text": alt[:1000]}}}, keys)
+    except Exception as e:   # alt text is nice to have; post anyway
+        print(f"     alt text not set: {e}")
+    res = x_post_json("https://api.x.com/2/tweets", {"text": text, "media": {"media_ids": [media_id]}}, keys)
+    return res["data"]["id"]
+
+
+# ---------------------------------------------------------------- main
+def summary(lines):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a") as f:
+            f.write("\n".join(lines) + "\n")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--live", action="store_true", help="really post (default: dry run)")
+    ap.add_argument("--force", action="store_true", help="ignore the day and data-date checks")
+    ap.add_argument("--kind", choices=["auto", "daily", "weekly"], default="auto")
+    ap.add_argument("--date", help="pretend today is YYYY-MM-DD (New York), for testing")
+    a = ap.parse_args()
+    live = a.live or os.environ.get("X_POST_LIVE", "").lower() == "true"
+
+    latest, hist, rows = load()
+    run_day = date.fromisoformat(a.date) if a.date else datetime.now(NY).date()
+    data_day = date.fromisoformat(latest["date"])
+    if hist[-1]["d"] != latest["date"]:
+        sys.exit("latest.json and history.json disagree: nothing posted.")
+
+    def skip(why):
+        print(f"No post: {why}")
+        summary([f"**No X post:** {why}"])
+        sys.exit(0)
+
+    if not a.force:
+        if run_day.weekday() >= 5:
+            skip(f"{run_day} is a weekend")
+        if not is_trading_day(run_day):
+            skip(f"{run_day} is a market holiday")
+        if data_day != run_day:
+            skip(f"data is from {data_day}, not today ({run_day}): the update did not run or the market was closed")
+    if os.path.exists(POSTED):
+        with open(POSTED) as f:
+            done = json.load(f)
+        if done.get("date") == latest["date"] and live:
+            skip(f"already posted for {latest['date']} (post {done.get('id')})")
+
+    kind = a.kind
+    if kind == "auto":
+        kind = "weekly" if last_trading_day_of_week(data_day) else "daily"
+    if len(hist) < 2:
+        sys.exit("Not enough history to post.")
+
+    if kind == "weekly":
+        doc, text, alt = build_weekly(latest, hist, rows, max(run_day, data_day))
+    else:
+        doc, text, alt = build_daily(latest, hist, rows)
+    png = render(doc, f"post-{kind}")
+    with open(os.path.join(OUT, "post.txt"), "w") as f:
+        f.write(text + "\n")
+    with open(os.path.join(OUT, "alt.txt"), "w") as f:
+        f.write(alt + "\n")
+
+    print(f"{kind} post for {latest['date']} ({len(text)} chars):\n  {text}\n  image: {os.path.relpath(png, ROOT)}")
+    if not live:
+        print("Dry run: nothing posted.")
+        summary([f"**Dry run, {kind} post for {latest['date']}** (download the image from the run's artifacts)", "", "> " + text])
+        return
+
+    tweet_id = post_to_x(text, png, alt)
+    print(f"Posted: https://x.com/WSWeatherApp/status/{tweet_id}")
+    with open(POSTED, "w") as f:
+        json.dump({"date": latest["date"], "kind": kind, "id": tweet_id,
+                   "posted_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "text": text}, f, indent=2)
+    summary([f"**Posted {kind} to X:** https://x.com/WSWeatherApp/status/{tweet_id}", "", "> " + text])
+
+
+if __name__ == "__main__":
+    main()
