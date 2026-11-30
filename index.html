@@ -218,8 +218,8 @@ function icon(name, size, label) {
   else if (name === 'Rain') b = `<path d="${CLOUD}" stroke="#C9D0DB" stroke-width="${sw}"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5" stroke="${c}" stroke-width="${sw}"/>`;
   else if (name === 'Clear') b = `<circle cx="12" cy="10.5" r="4.5" stroke="${c}" stroke-width="${sw}"/><path d="M4 18.5h16M7.5 21.5h9" stroke="${c}" stroke-width="${sw}"/>`;
   else if (name === 'Sunshine') { b = `<circle cx="12" cy="12" r="4" stroke="${c}" stroke-width="${sw}"/>`; for (let a = 0; a < 360; a += 45) b += ray(12, 12, 6.5, 9, a); }
-  else { b = `<path d="M8.6 12a3.4 3.4 0 1 1 6.8 0" stroke="${c}" stroke-width="${sw}"/>`; for (let a = 180; a <= 360; a += 45) b += ray(12, 9, 5.2, 7.4, a);
-         b += `<path d="M3.5 16c1.4-1 2.8-1 4.2 0s2.8 1 4.2 0 2.8-1 4.2 0 2.8 1 4.2 0M3.5 20c1.4-1 2.8-1 4.2 0s2.8 1 4.2 0 2.8-1 4.2 0 2.8 1 4.2 0" stroke="${c}" stroke-width="${sw}"/>`; }
+  else { b = `<path d="M8 12.5a4 4 0 1 1 8 0" stroke="${c}" stroke-width="${sw}"/>`; for (let a = 180; a <= 360; a += 45) b += ray(12, 12.5, 6.5, 9, a);
+         b += `<path d="M3 16.3c1.5 -1.0 3.0 -1.0 4.5 0c1.5 1.0 3.0 1.0 4.5 0c1.5 -1.0 3.0 -1.0 4.5 0c1.5 1.0 3.0 1.0 4.5 0M3 19.8c1.5 -1.0 3.0 -1.0 4.5 0c1.5 1.0 3.0 1.0 4.5 0c1.5 -1.0 3.0 -1.0 4.5 0c1.5 1.0 3.0 1.0 4.5 0" stroke="${c}" stroke-width="${sw}"/>`; }
   const a11y = label ? `role="img" aria-label="${name}"` : 'aria-hidden="true"';
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${a11y}>${b}</svg>`;
 }

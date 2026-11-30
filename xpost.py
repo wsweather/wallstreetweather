@@ -234,11 +234,10 @@ def icon(name, size, label=None):
              f'<path d="M4 18.5h16M7.5 21.5h9" stroke="{c}" stroke-width="{sw}"/>')
     elif name == "Sunshine":
         b = f'<circle cx="12" cy="12" r="4" stroke="{c}" stroke-width="{sw}"/>' + "".join(ray(12, 12, 6.5, 9, a) for a in range(0, 360, 45))
-    else:
-        b = (f'<path d="M8.6 12a3.4 3.4 0 1 1 6.8 0" stroke="{c}" stroke-width="{sw}"/>'
-             + "".join(ray(12, 9, 5.2, 7.4, a) for a in range(180, 361, 45))
-             + f'<path d="M3.5 16c1.4-1 2.8-1 4.2 0s2.8 1 4.2 0 2.8-1 4.2 0 2.8 1 4.2 0M3.5 20c1.4-1 2.8-1 4.2 0s2.8 1 4.2 0 '
-               f'2.8-1 4.2 0 2.8 1 4.2 0" stroke="{c}" stroke-width="{sw}"/>')
+    else:   # Heat: Sunshine's sun and ray proportions, half set, over two heat waves
+        b = (f'<path d="M8 12.5a4 4 0 1 1 8 0" stroke="{c}" stroke-width="{sw}"/>'
+             + "".join(ray(12, 12.5, 6.5, 9, a) for a in range(180, 361, 45))
+             + f'<path d="M3 16.3c1.5 -1.0 3.0 -1.0 4.5 0c1.5 1.0 3.0 1.0 4.5 0c1.5 -1.0 3.0 -1.0 4.5 0c1.5 1.0 3.0 1.0 4.5 0M3 19.8c1.5 -1.0 3.0 -1.0 4.5 0c1.5 1.0 3.0 1.0 4.5 0c1.5 -1.0 3.0 -1.0 4.5 0c1.5 1.0 3.0 1.0 4.5 0" stroke="{c}" stroke-width="{sw}"/>')
     a11y = f'role="img" aria-label="{name}"' if label else 'aria-hidden="true"'
     return (f'<svg viewBox="0 0 24 24" width="{size}" height="{size}" fill="none" stroke-linecap="round" '
             f'stroke-linejoin="round" {a11y}>{b}</svg>')
