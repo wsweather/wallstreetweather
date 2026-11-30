@@ -44,7 +44,7 @@ OUT = os.path.join(ROOT, "out")
 FONTS = os.path.join(ROOT, "post", "fonts")
 POSTED = os.path.join(DATA, "xposted.json")
 NY = ZoneInfo("America/New_York")
-CASHTAGS = "$QQQ $NDX"
+CASHTAGS = "$NDX"   # X allows only one cashtag per post via the API
 
 # ---------------------------------------------------------------- weather scale
 # Same scale and colors as the website (index.html)
