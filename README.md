@@ -27,8 +27,9 @@ Each signal is ranked against its own last three years, and the weighted mix giv
 
 ## How it runs
 
-- Every weekday at 22:10 UTC, after the US close, a GitHub Action runs `pulse.py`: it fetches the data (waiting if a close is missing), scores it and writes `data/latest.json`, `data/history.json` and `data/history.csv`.
+- Every weekday at 16:45 New York time, after the US close, a GitHub Action runs `pulse.py`: it fetches the data (waiting if a close is missing), scores it and writes `data/latest.json`, `data/history.json` and `data/history.csv`.
 - `xpost.py` then posts the daily reading to X. A second Action posts the **Weekly wrap** on Saturdays and the **Monthly wrap** on the first trading day of each month (`recap.py` draws it).
+- The runs are started on time by a small Cloudflare Worker (`cloudflare/worker.js`); GitHub's own schedule is only a backup.
 - The site is a single `index.html` served by GitHub Pages at wsweather.app.
 
 ## Good to know

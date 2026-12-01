@@ -616,6 +616,35 @@ def first_trading_day_of_month(d):
     return x
 
 
+POSTLOG = os.path.join(DATA, "postlog.csv")
+
+
+def scheduled_time(cron, at):
+    """When the cron schedule that started this run was due: the latest time on or before `at`
+    matching its minute and hour (all our schedules run at one fixed UTC time of day)."""
+    try:
+        minute, hour = (int(x) for x in cron.split()[:2])
+    except (ValueError, AttributeError):
+        return None
+    due = at.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return due if due <= at else due - timedelta(days=1)
+
+
+def log_post(entry):
+    """One line per live post in data/postlog.csv: what started it (cloudflare, github or manual) and how late."""
+    now = datetime.now(timezone.utc)
+    due = scheduled_time(os.environ.get("SCHEDULE", ""), now)
+    started = os.environ.get("RUN_STARTED")   # when the job began, set by the workflow
+    new = not os.path.exists(POSTLOG)
+    with open(POSTLOG, "a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["kind", "for", "trigger", "scheduled_utc", "started_utc", "posted_utc", "delay_min", "cashtag", "post_id"])
+        w.writerow([entry["kind"], entry["for"], os.environ.get("TRIGGER", "manual"), due.strftime("%Y-%m-%dT%H:%MZ") if due else "manual",
+                    started or "", now.strftime("%Y-%m-%dT%H:%MZ"),
+                    round((now - due).total_seconds() / 60) if due else "", entry["cashtag"], entry["id"]])
+
+
 def build_monthly(hist, ym):
     import recap
     doc, text = recap.build(hist, ym)
@@ -724,6 +753,7 @@ def main():
     record["last"] = entry
     with open(POSTED, "w") as f:
         json.dump(record, f, indent=2, ensure_ascii=False)
+    log_post(entry)
     summary([f"**Posted {kind} to X:** https://x.com/WSWeatherApp/status/{tweet_id}", "", "> " + text])
 
 
