@@ -1,0 +1,89 @@
+name: Wall Street Weather recaps
+
+# Weekly wrap and monthly recap. These only read the data the daily run already saved,
+# so nothing is recalculated here. xpost.py decides whether today is the right day,
+# and never posts the same week or month twice.
+on:
+  schedule:
+    # Weekly wrap: Saturdays 13:00 UTC = 15:00 Helsinki / 08:00 New York in winter (16:00 / 09:00 in summer)
+    - cron: "0 13 * * 6"
+    # Monthly recap: 13:00 UTC on days 1-7; posts only on the first trading day of the month, before the US open
+    - cron: "0 13 1-7 * *"
+  workflow_dispatch:
+    inputs:
+      x_kind:
+        description: "Which recap"
+        type: choice
+        options: [weekly, monthly]
+        default: weekly
+      x_mode:
+        description: "dry-run renders the image only, live posts it"
+        type: choice
+        options: [dry-run, live]
+        default: dry-run
+      x_force:
+        description: "Ignore the day checks (for testing)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wsweather
+  cancel-in-progress: false
+
+jobs:
+  recap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Get fonts for the post image
+        run: |
+          mkdir -p post/fonts
+          [ -s post/fonts/SpaceGrotesk.ttf ] || curl -fsSL --retry 3 -o post/fonts/SpaceGrotesk.ttf "https://github.com/google/fonts/raw/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+          [ -s post/fonts/Inter.ttf ] || curl -fsSL --retry 3 -o post/fonts/Inter.ttf "https://github.com/google/fonts/raw/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf"
+
+      - name: Post to X
+        env:
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          X_POST_LIVE: ${{ (github.event_name == 'schedule' && vars.X_POST_LIVE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.x_mode == 'live') }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "0 13 * * 6" ]; then KIND=weekly; else KIND=monthly; fi
+          else
+            KIND="${{ inputs.x_kind }}"
+          fi
+          ARGS="--kind $KIND"
+          if [ "${{ inputs.x_force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          python xpost.py $ARGS
+
+      - name: Keep the post image
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: x-recap-${{ github.run_number }}
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Save the post record
+        run: |
+          git config user.name "wsweather-bot"
+          git config user.email "wsweather-bot@users.noreply.github.com"
+          git add data/xposted.json 2>/dev/null || true
+          git commit -m "Posted recap to X $(date -u +%Y-%m-%d)" || { echo "Nothing posted"; exit 0; }
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; echo "push failed, retry $i"; sleep 10; done
+          echo "::error::Posted to X but could not save data/xposted.json: do not re-run this workflow today"
+          exit 1

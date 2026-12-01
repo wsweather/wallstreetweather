@@ -8,15 +8,10 @@ on:
   workflow_dispatch:      # adds a "Run workflow" button for manual runs
     inputs:
       x_mode:
-        description: "X post: dry-run renders the image only, live posts it"
+        description: "Daily X post: dry-run renders the image only, live posts it"
         type: choice
         options: [dry-run, live]
         default: dry-run
-      x_kind:
-        description: "Post type (auto = daily Mon-Thu, weekly wrap on the last trading day of the week)"
-        type: choice
-        options: [auto, daily, weekly]
-        default: auto
       x_force:
         description: "Ignore the day and data-date checks (for testing on weekends)"
         type: boolean
@@ -70,7 +65,7 @@ jobs:
           # Manual runs post live only when "live" is picked.
           X_POST_LIVE: ${{ (github.event_name == 'schedule' && vars.X_POST_LIVE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.x_mode == 'live') }}
         run: |
-          ARGS="--kind ${{ inputs.x_kind || 'auto' }}"
+          ARGS="--kind daily"
           if [ "${{ inputs.x_force }}" = "true" ]; then ARGS="$ARGS --force"; fi
           python xpost.py $ARGS
 
