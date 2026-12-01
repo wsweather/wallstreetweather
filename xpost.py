@@ -591,6 +591,13 @@ def load_record():
     return rec
 
 
+def prev_trading_day(d):
+    x = d - timedelta(days=1)
+    while not is_trading_day(x):
+        x -= timedelta(days=1)
+    return x
+
+
 def first_trading_day_of_month(d):
     x = d.replace(day=1)
     while not is_trading_day(x):
@@ -613,12 +620,14 @@ def main():
     ap.add_argument("--force", action="store_true", help="ignore the day and data-date checks")
     ap.add_argument("--kind", choices=["daily", "weekly", "monthly"], default="daily")
     ap.add_argument("--date", help="pretend today is YYYY-MM-DD (New York), for testing")
+    ap.add_argument("--hour", type=int, help="pretend the New York hour is this, for testing")
     a = ap.parse_args()
     live = a.live or os.environ.get("X_POST_LIVE", "").lower() == "true"
     kind = a.kind
 
     latest, hist, rows = load()
     run_day = date.fromisoformat(a.date) if a.date else datetime.now(NY).date()
+    ny_hour = a.hour if a.hour is not None else (12 if a.date else datetime.now(NY).hour)
     data_day = date.fromisoformat(latest["date"])
     if hist[-1]["d"] != latest["date"]:
         sys.exit("latest.json and history.json disagree: nothing posted.")
@@ -631,30 +640,37 @@ def main():
         sys.exit(0)
 
     # what this post covers, and the checks for it
+    # GitHub often starts scheduled runs late: each kind accepts a late run, and the record
+    # in data/xposted.json makes sure nothing goes out twice.
     if kind == "daily":
         key = latest["date"]
+        if latest.get("stale_inputs") and not a.force:
+            skip(f"no fresh close for {', '.join(latest['stale_inputs'])}: not posting a reading built on old numbers")
+        # a run so late it is already the next morning in New York still posts the last close
+        late_ok = ny_hour < 9 and data_day == prev_trading_day(run_day)
         if not a.force:
-            if not is_trading_day(run_day):
+            if not is_trading_day(run_day) and not late_ok:
                 skip(f"{run_day} is a weekend or a market holiday")
-            if data_day != run_day:
+            if data_day != run_day and not late_ok:
                 skip(f"data is from {data_day}, not today ({run_day}): the update did not run or the market was closed")
     elif kind == "weekly":
         mon = data_day - timedelta(days=data_day.weekday())
         key = mon.isoformat()
         if not a.force:
-            if run_day.weekday() != 5:
-                skip(f"the weekly wrap goes out on Saturdays, {run_day} is a {run_day:%A}")
-            if mon != run_day - timedelta(days=5):
+            if run_day.weekday() not in (5, 6):
+                skip(f"the weekly wrap goes out on Saturdays (Sunday as a backup), {run_day} is a {run_day:%A}")
+            if mon != run_day - timedelta(days=run_day.weekday()):
                 skip(f"no trading data from the week that just ended (latest data {data_day})")
     else:
         if a.force:
             prev = data_day.replace(day=1) - timedelta(days=1) if data_day.month == run_day.month else data_day
         else:
-            if not is_trading_day(run_day) or first_trading_day_of_month(run_day) != run_day:
-                skip(f"{run_day} is not the first trading day of {run_day:%B}")
+            # first trading day of the month; later days of its first week are backups
+            if not is_trading_day(run_day) or run_day.day > 7:
+                skip(f"{run_day} is not in the first trading week of {run_day:%B}")
             prev = run_day.replace(day=1) - timedelta(days=1)
-            if data_day.strftime("%Y-%m") != prev.strftime("%Y-%m"):
-                skip(f"latest data ({data_day}) is not the last close of {prev:%B}")
+            if data_day < prev_trading_day(run_day.replace(day=1)):
+                skip(f"latest data ({data_day}) does not include the last close of {prev:%B}")
         key = prev.strftime("%Y-%m")
         if not any(p["d"].startswith(key) for p in hist):
             skip(f"no data for {key}")

@@ -255,8 +255,55 @@ def year_ago(pulse, ndx, today):
     return out
 
 
-def main():
+# Inputs that count in the reading (RSP is only used by the research-only breadth signal)
+SCORED_TICKERS = ["spx", "ndx", "vix", "vix3m", "spy", "ief", "hyg", "iei"]
+RETRY_WAIT = 15 * 60   # seconds between downloads when a close is missing
+RETRIES = 3
+
+
+def expected_close():
+    """The close the data should include now: today's after 16:20 New York time on a trading day,
+    otherwise the previous trading day (NYSE calendar from xpost.py)."""
+    from zoneinfo import ZoneInfo
+    from datetime import timedelta
+    from xpost import is_trading_day
+    now = datetime.now(ZoneInfo("America/New_York"))
+    d = now.date()
+    if is_trading_day(d) and (now.hour, now.minute) >= (16, 20):
+        return d
+    d -= timedelta(days=1)
+    while not is_trading_day(d):
+        d -= timedelta(days=1)
+    return d
+
+
+def missing_closes(raw, want):
+    return [YAHOO[k] for k in SCORED_TICKERS if k not in raw or raw[k].index[-1].date() < want]
+
+
+def load_fresh():
+    """Download, and if any scored input lacks the expected close, wait and try again."""
+    import time
+    want = expected_close()
     raw = load_data()
+    for attempt in range(1, RETRIES + 1):
+        stale = missing_closes(raw, want)
+        if not stale:
+            print(f"     all inputs have the {want} close")
+            return raw, []
+        if os.environ.get("PULSE_NO_WAIT"):
+            break
+        print(f"     missing the {want} close for {', '.join(stale)}: waiting {RETRY_WAIT // 60} min (try {attempt}/{RETRIES})")
+        time.sleep(RETRY_WAIT)
+        raw = load_data()
+    stale = missing_closes(raw, want)
+    if stale:
+        print(f"WARNING: still no {want} close for {', '.join(stale)}; the site updates, but no X post tonight")
+    return raw, stale
+
+
+def main():
+    raw, stale = load_fresh()
     rawin, spx, ndx, credit_source = build_inputs(raw)
     scores, pulse = score_inputs(rawin)
 
@@ -293,6 +340,7 @@ def main():
         "high_30d": round(float(valid.iloc[-30:].max())),
         "turn": turn_signal(pulse),
         "credit_source": credit_source,
+        "stale_inputs": stale,   # tickers without the expected close: xpost.py skips the post
         "inputs": inputs_out,
         "markets": {
             "spx": round(float(spx.loc[today]), 2),
