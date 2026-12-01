@@ -1,21 +1,27 @@
 name: Update Wall Street Weather
 
 on:
+  # A Cloudflare Worker (cloudflare/worker.js) starts this workflow at 16:45 New York time on
+  # weekdays, through workflow_dispatch, which GitHub runs right away. GitHub's own schedule below
+  # is only a backup (18:15 New York in winter, 19:15 in summer): if the Worker already posted,
+  # the backup run finds nothing new to post.
   schedule:
-    # Weekdays at 22:10 UTC: 70+ min after the US close so Yahoo has final closes
-    # (00:10 Helsinki in winter, 01:10 in summer; :10 avoids GitHub's top-of-hour rush)
-    - cron: "10 22 * * 1-5"
+    - cron: "15 23 * * 1-5"
   workflow_dispatch:      # adds a "Run workflow" button for manual runs
     inputs:
       x_mode:
-        description: "Daily X post: dry-run renders the image only, live posts it"
+        description: "Daily X post: dry-run renders the image only, live posts it (auto = follow the X_POST_LIVE switch; used by the Cloudflare trigger)"
         type: choice
-        options: [dry-run, live]
+        options: [dry-run, live, auto]
         default: dry-run
       x_force:
         description: "Ignore the day and data-date checks (for testing on weekends)"
         type: boolean
         default: false
+      scheduled_for:
+        description: "Set by the Cloudflare trigger: the schedule this run is for. Leave empty for manual runs."
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -28,6 +34,9 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
+      - name: Note the start time
+        run: echo "RUN_STARTED=$(date -u +%Y-%m-%dT%H:%MZ)" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v5
 
       - uses: actions/setup-python@v6
@@ -62,9 +71,10 @@ jobs:
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
-          # Scheduled runs post live only once the repo variable X_POST_LIVE is "true".
-          # Manual runs post live only when "live" is picked.
-          X_POST_LIVE: ${{ (github.event_name == 'schedule' && vars.X_POST_LIVE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.x_mode == 'live') }}
+          SCHEDULE: ${{ github.event.schedule || inputs.scheduled_for }}
+          TRIGGER: ${{ github.event_name == 'schedule' && 'github' || (inputs.scheduled_for != '' && 'cloudflare' || 'manual') }}
+          # Live only when the repo variable X_POST_LIVE is "true" (schedule, Cloudflare), or for a manual "live" run.
+          X_POST_LIVE: ${{ (github.event_name == 'schedule' && vars.X_POST_LIVE == 'true') || (github.event_name == 'workflow_dispatch' && (inputs.x_mode == 'live' || (inputs.x_mode == 'auto' && vars.X_POST_LIVE == 'true'))) }}
         run: |
           ARGS="--kind daily"
           if [ "${{ inputs.x_force }}" = "true" ]; then ARGS="$ARGS --force"; fi
@@ -81,7 +91,7 @@ jobs:
 
       - name: Save the post record
         run: |
-          git add data/xposted.json 2>/dev/null || true
+          git add data/xposted.json data/postlog.csv 2>/dev/null || true
           git commit -m "Posted to X $(date -u +%Y-%m-%d)" || { echo "Nothing posted"; exit 0; }
           for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; echo "push failed, retry $i"; sleep 10; done
           echo "::error::Posted to X but could not save data/xposted.json: do not re-run this workflow today"

@@ -4,15 +4,14 @@ name: Wall Street Weather recaps
 # so nothing is recalculated here. xpost.py decides whether today is the right day,
 # and never posts the same week or month twice.
 on:
+  # A Cloudflare Worker (cloudflare/worker.js) starts these on time, New York time all year:
+  #   weekly  Saturday 09:00
+  #   monthly 08:00 on days 1-7 (posts on the first trading day, before the US open)
+  # through workflow_dispatch, which GitHub runs right away. GitHub's own schedule below is only
+  # a backup; xpost.py makes sure nothing posts twice.
   schedule:
-    # UTC times, a few minutes past the hour (GitHub is busiest on the hour, and often starts late).
-    # Weekly wrap: Saturday 12:17 UTC = 14:17 Helsinki / 07:17 New York in winter.
-    # Sunday is a backup that posts only if Saturday's run never happened.
-    - cron: "17 12 * * 6"
-    - cron: "17 12 * * 0"
-    # Monthly recap: 11:17 UTC on days 1-7, two to three hours before the US open. Posts on the first
-    # trading day of the month; the later days are backups that post only if it hasn't gone out yet.
-    - cron: "17 11 1-7 * *"
+    - cron: "30 15 * * 6,0"     # weekly backup: Saturday, and Sunday if Saturday never posted
+    - cron: "15 13 1-7 * *"     # monthly backup
   workflow_dispatch:
     inputs:
       x_kind:
@@ -21,14 +20,18 @@ on:
         options: [weekly, monthly]
         default: weekly
       x_mode:
-        description: "dry-run renders the image only, live posts it"
+        description: "dry-run renders the image only, live posts it (auto = follow the X_POST_LIVE switch; used by the Cloudflare trigger)"
         type: choice
-        options: [dry-run, live]
+        options: [dry-run, live, auto]
         default: dry-run
       x_force:
         description: "Ignore the day checks (for testing)"
         type: boolean
         default: false
+      scheduled_for:
+        description: "Set by the Cloudflare trigger: the schedule this run is for. Leave empty for manual runs."
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -41,6 +44,9 @@ jobs:
   recap:
     runs-on: ubuntu-latest
     steps:
+      - name: Note the start time
+        run: echo "RUN_STARTED=$(date -u +%Y-%m-%dT%H:%MZ)" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v5
 
       - uses: actions/setup-python@v6
@@ -62,10 +68,12 @@ jobs:
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
-          X_POST_LIVE: ${{ (github.event_name == 'schedule' && vars.X_POST_LIVE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.x_mode == 'live') }}
+          SCHEDULE: ${{ github.event.schedule || inputs.scheduled_for }}
+          TRIGGER: ${{ github.event_name == 'schedule' && 'github' || (inputs.scheduled_for != '' && 'cloudflare' || 'manual') }}
+          X_POST_LIVE: ${{ (github.event_name == 'schedule' && vars.X_POST_LIVE == 'true') || (github.event_name == 'workflow_dispatch' && (inputs.x_mode == 'live' || (inputs.x_mode == 'auto' && vars.X_POST_LIVE == 'true'))) }}
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            if [ "${{ github.event.schedule }}" = "17 11 1-7 * *" ]; then KIND=monthly; else KIND=weekly; fi
+            if [ "${{ github.event.schedule }}" = "15 13 1-7 * *" ]; then KIND=monthly; else KIND=weekly; fi
           else
             KIND="${{ inputs.x_kind }}"
           fi
@@ -86,7 +94,7 @@ jobs:
         run: |
           git config user.name "wsweather-bot"
           git config user.email "wsweather-bot@users.noreply.github.com"
-          git add data/xposted.json 2>/dev/null || true
+          git add data/xposted.json data/postlog.csv 2>/dev/null || true
           git commit -m "Posted recap to X $(date -u +%Y-%m-%d)" || { echo "Nothing posted"; exit 0; }
           for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; echo "push failed, retry $i"; sleep 10; done
           echo "::error::Posted to X but could not save data/xposted.json: do not re-run this workflow today"
