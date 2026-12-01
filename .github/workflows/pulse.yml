@@ -46,7 +46,8 @@ jobs:
           git config user.email "wsweather-bot@users.noreply.github.com"
           git add data
           git commit -m "Weather update $(date -u +%Y-%m-%d)" || echo "No changes"
-          git push
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; echo "push failed, retry $i"; sleep 10; done
+          exit 1
 
       # ---- X post -------------------------------------------------------
       - name: Get fonts for the post image

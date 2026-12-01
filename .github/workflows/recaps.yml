@@ -5,10 +5,14 @@ name: Wall Street Weather recaps
 # and never posts the same week or month twice.
 on:
   schedule:
-    # Weekly wrap: Saturdays 13:00 UTC = 15:00 Helsinki / 08:00 New York in winter (16:00 / 09:00 in summer)
-    - cron: "0 13 * * 6"
-    # Monthly recap: 13:00 UTC on days 1-7; posts only on the first trading day of the month, before the US open
-    - cron: "0 13 1-7 * *"
+    # UTC times, a few minutes past the hour (GitHub is busiest on the hour, and often starts late).
+    # Weekly wrap: Saturday 12:17 UTC = 14:17 Helsinki / 07:17 New York in winter.
+    # Sunday is a backup that posts only if Saturday's run never happened.
+    - cron: "17 12 * * 6"
+    - cron: "17 12 * * 0"
+    # Monthly recap: 11:17 UTC on days 1-7, two to three hours before the US open. Posts on the first
+    # trading day of the month; the later days are backups that post only if it hasn't gone out yet.
+    - cron: "17 11 1-7 * *"
   workflow_dispatch:
     inputs:
       x_kind:
@@ -61,7 +65,7 @@ jobs:
           X_POST_LIVE: ${{ (github.event_name == 'schedule' && vars.X_POST_LIVE == 'true') || (github.event_name == 'workflow_dispatch' && inputs.x_mode == 'live') }}
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            if [ "${{ github.event.schedule }}" = "0 13 * * 6" ]; then KIND=weekly; else KIND=monthly; fi
+            if [ "${{ github.event.schedule }}" = "17 11 1-7 * *" ]; then KIND=monthly; else KIND=weekly; fi
           else
             KIND="${{ inputs.x_kind }}"
           fi
