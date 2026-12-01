@@ -1,15 +1,15 @@
 {
   "version": "0.3",
-  "updated_utc": "2026-12-01T13:19Z",
-  "date": "2026-11-30",
-  "score": 10,
+  "updated_utc": "2026-12-01T21:46Z",
+  "date": "2026-12-01",
+  "score": 20,
   "rating": "Extreme fear",
-  "previous_close": 6,
-  "week_ago": 1,
-  "month_ago": 23,
+  "previous_close": 10,
+  "week_ago": 3,
+  "month_ago": 12,
   "low_30d": 1,
   "high_30d": 27,
-  "turn": "",
+  "turn": "Turning up from extreme fear",
   "credit_source": "HYG vs IEI",
   "stale_inputs": [],
   "inputs": [
@@ -18,7 +18,7 @@
       "name": "S&P 500 momentum",
       "description": "S&P 500 vs its 125-day average",
       "weight": 1.0,
-      "score": 8,
+      "score": 10,
       "rating": "Extreme fear"
     },
     {
@@ -26,7 +26,7 @@
       "name": "Nasdaq-100 momentum",
       "description": "Nasdaq-100 vs its 125-day average",
       "weight": 1.5,
-      "score": 4,
+      "score": 6,
       "rating": "Extreme fear"
     },
     {
@@ -34,23 +34,23 @@
       "name": "Volatility (VIX)",
       "description": "VIX vs its 50-day average",
       "weight": 1.0,
-      "score": 20,
-      "rating": "Extreme fear"
+      "score": 46,
+      "rating": "Neutral"
     },
     {
       "key": "term",
       "name": "VIX term structure",
       "description": "30-day vs 3-month volatility; inverted = panic",
       "weight": 2.0,
-      "score": 14,
-      "rating": "Extreme fear"
+      "score": 27,
+      "rating": "Fear"
     },
     {
       "key": "credit",
       "name": "Junk bonds vs Treasuries",
       "description": "Are investors still buying risky bonds?",
       "weight": 1.0,
-      "score": 5,
+      "score": 9,
       "rating": "Extreme fear"
     },
     {
@@ -58,7 +58,7 @@
       "name": "Stocks vs bonds",
       "description": "20-day stock return minus Treasury return",
       "weight": 1.0,
-      "score": 10,
+      "score": 24,
       "rating": "Extreme fear"
     },
     {
@@ -66,19 +66,19 @@
       "name": "Equal weight vs mega caps",
       "description": "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score",
       "weight": 0.0,
-      "score": 98,
+      "score": 97,
       "rating": "Extreme greed"
     }
   ],
   "markets": {
-    "spx": 7344.73,
-    "ndx": 27065.43
+    "spx": 7404.2,
+    "ndx": 27523.77
   },
   "history": {
     "year_ago": {
-      "date": "2025-11-28",
-      "score": 58,
-      "ndx_3m_return": -2.8
+      "date": "2025-12-01",
+      "score": 52,
+      "ndx_3m_return": -1.0
     },
     "after_under_10": {
       "threshold": 10,
@@ -178,23 +178,6 @@
       ]
     },
     "month": {
-      "name": "November",
-      "spx": {
-        "years": 36,
-        "up": 27,
-        "pct_up": 75,
-        "avg_return": 2.2,
-        "since": 1990
-      },
-      "ndx": {
-        "years": 36,
-        "up": 25,
-        "pct_up": 69,
-        "avg_return": 2.9,
-        "since": 1990
-      }
-    },
-    "next_month": {
       "name": "December",
       "spx": {
         "years": 36,
@@ -209,6 +192,23 @@
         "pct_up": 53,
         "avg_return": 1.4,
         "since": 1990
+      }
+    },
+    "next_month": {
+      "name": "January",
+      "spx": {
+        "years": 36,
+        "up": 22,
+        "pct_up": 61,
+        "avg_return": 0.6,
+        "since": 1991
+      },
+      "ndx": {
+        "years": 36,
+        "up": 25,
+        "pct_up": 69,
+        "avg_return": 2.4,
+        "since": 1991
       }
     }
   }
