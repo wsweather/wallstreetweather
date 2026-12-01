@@ -14,7 +14,7 @@ import sys
 from datetime import date, timedelta
 
 import xpost
-from xpost import COND, cond_of, icon, page, title_block, is_trading_day, wrap_badge
+from xpost import COND, cond_of, deg, icon, page, title_block, is_trading_day, wrap_badge
 
 MONTHS = "January February March April May June July August September October November December".split()
 
@@ -75,7 +75,7 @@ def calendar(days, y, m):
                 cells += (f'<div style="background: {c["hex"]}; border-radius: 12px; display: flex; flex-direction: column; '
                           f'justify-content: space-between; padding: 8px 10px; color: {ink}">'
                           f'<span style="font-size: 15px; opacity: 0.75">{x.day}</span>'
-                          f'<span class="sg" style="font-size: 28px; font-weight: 700; text-align: right">{round(by[x]["s"])}°</span></div>')
+                          f'<span class="sg" style="font-size: 28px; font-weight: 700; text-align: right">{deg(by[x]["s"])}°</span></div>')
             elif not is_trading_day(x):
                 cells += (f'<div style="border: 2px dashed #263041; border-radius: 12px; display: flex; flex-direction: column; '
                           f'justify-content: space-between; padding: 8px 10px; color: #5A6577">'
@@ -126,14 +126,14 @@ def build(hist, ym):
     else:
         share = " · ".join(f"{counts[x['name']]} {x['name']}" for x in COND if counts[x['name']]) + " days"
     lo = min(days, key=lambda p: p["s"]); hi = max(days, key=lambda p: p["s"])
-    place = f"Low {round(lo['s'])}° on {lo['date'].day} {lo['date']:%b} · High {round(hi['s'])}° on {hi['date'].day} {hi['date']:%b}"
+    place = f"Low {deg(lo['s'])}° on {lo['date'].day} {lo['date']:%b} · High {deg(hi['s'])}° on {hi['date'].day} {hi['date']:%b}"
     ndx_line = f"Nasdaq-100 {'+' if ndx >= 0 else '−'}{abs(ndx):.1f}%" if ndx is not None else ""
     header = ('<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">'
               + title_block(f"{MONTHS[m - 1]} {y} in weather") + wrap_badge("MONTHLY WRAP") + "</div>")
     hero = (f'<div style="display: flex; align-items: center; gap: 32px">{icon(c["name"], 200, True)}'
             '<div style="display: flex; flex-direction: column; gap: 10px">'
             '<div style="display: flex; align-items: center; gap: 22px">'
-            f'<span class="sg" style="font-size: 150px; font-weight: 700; line-height: 0.85">{round(avg)}°</span>'
+            f'<span class="sg" style="font-size: 150px; font-weight: 700; line-height: 0.85">{deg(avg)}°</span>'
             '<div style="display: flex; flex-direction: column; gap: 6px">'
             f'<span class="sg" style="font-size: 54px; font-weight: 700; line-height: 1; color: {c["hex"]}">{c["name"].upper()}</span>'
             f'<span class="sg" style="font-size: 24px; font-weight: 600; letter-spacing: 3px; color: #C9D0DB">MONTHLY AVERAGE</span></div></div>'
@@ -144,8 +144,8 @@ def build(hist, ym):
              + calendar(days, y, m) + day_bars(days, cal_rows(y, m)) + '</div>')
     doc = page(header + hero + lower)
     said = f"All {n} trading days were {c['name']}" if main == n else share
-    text = (f"{MONTHS[m - 1]} {y} in weather {c['emoji']}\n\n{said}. Average {round(avg)}°.\n\n"
-            f"Coldest day: {round(lo['s'])}° on {lo['date']:%a} {lo['date'].day} {lo['date']:%b}. Warmest: {round(hi['s'])}° on {hi['date']:%a} {hi['date'].day} {hi['date']:%b}.")
+    text = (f"{MONTHS[m - 1]} {y} in weather {c['emoji']}\n\n{said}. Average {deg(avg)}°.\n\n"
+            f"Coldest day: {deg(lo['s'])}° on {lo['date']:%a} {lo['date'].day} {lo['date']:%b}. Warmest: {deg(hi['s'])}° on {hi['date']:%a} {hi['date'].day} {hi['date']:%b}.")
     return doc, text
 
 

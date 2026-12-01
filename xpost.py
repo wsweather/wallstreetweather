@@ -30,6 +30,7 @@ import hashlib
 import hmac
 import html
 import json
+import math
 import os
 import secrets
 import shutil
@@ -81,8 +82,14 @@ MOVES = {
 UP, DOWN, SOFT, MUTED, TEXT = "#F5C342", "#4F86C6", "#C9D0DB", "#9AA3B2", "#E8ECF2"
 
 
+def deg(v):
+    """Whole degrees the way the website rounds them (JavaScript Math.round: .5 goes up).
+    Python's round() sends .5 to the even number, so 24.5 would show 24° here and 25° on the site."""
+    return math.floor(v + 0.5)
+
+
 def cond_of(v):
-    r = round(v)
+    r = deg(v)
     return next((c for c in COND if r <= c["max"]), COND[-1])
 
 
@@ -296,13 +303,14 @@ def tile(d, value, highlight):
     c = cond_of(value)
     ring = f"; outline: 3px solid {c['hex']}" if highlight else ""
     return (f'<div style="{TILE}{ring}"><span style="font-size: 20px; color: #9AA3B2">{short_day(d)}</span>{icon(c["name"], 48)}'
-            f'<span class="sg" style="font-size: 30px; font-weight: 700">{round(value)}°</span></div>')
+            f'<span class="sg" style="font-size: 30px; font-weight: 700">{deg(value)}°</span></div>')
 
 
 def closed_tile(d):
+    label = "Closed" if not is_trading_day(d) else "No data"
     return ('<div style="flex: 1; background: #121925; border: 2px dashed #263041; border-radius: 14px; padding: 12px 8px; '
             'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px">'
-            f'<span style="font-size: 20px; color: #5A6577">{short_day(d)}</span><span style="font-size: 18px; color: #5A6577">Closed</span></div>')
+            f'<span style="font-size: 20px; color: #5A6577">{short_day(d)}</span><span style="font-size: 18px; color: #5A6577">{label}</span></div>')
 
 
 def font_css():
@@ -336,7 +344,7 @@ def hero(value, lines):
     return (f'<div style="display: flex; align-items: center; gap: 36px">{icon(c["name"], 240, True)}'
             '<div style="display: flex; flex-direction: column; gap: 10px">'
             '<div style="display: flex; align-items: center; gap: 22px">'
-            f'<span class="sg" style="font-size: 160px; font-weight: 700; line-height: 0.85">{round(value)}°</span>'
+            f'<span class="sg" style="font-size: 160px; font-weight: 700; line-height: 0.85">{deg(value)}°</span>'
             '<div style="display: flex; flex-direction: column; gap: 6px">'
             f'<span class="sg" style="font-size: 58px; font-weight: 700; line-height: 1; color: {c["hex"]}">{c["name"].upper()}</span>'
             f'<span class="sg" style="font-size: 26px; font-weight: 600; letter-spacing: 3px; color: #C9D0DB">{c["mood"].upper()}</span>'
@@ -356,7 +364,7 @@ def section(label, inner, extra=""):
 
 # ---------------------------------------------------------------- daily post
 def day_change(hist):
-    now, prev = round(hist[-1]["s"]), round(hist[-2]["s"])
+    now, prev = deg(hist[-1]["s"]), deg(hist[-2]["s"])
     dd = now - prev
     cn, cp = cond_of(now), cond_of(prev)
     if dd == 0:
@@ -368,7 +376,7 @@ def day_change(hist):
 
 def build_daily(latest, hist, rows):
     today = hist[-1]
-    s = round(today["s"])
+    s = deg(today["s"])
     c = cond_of(s)
     dd, words, col = day_change(hist)
     change = "Unchanged vs last close" if dd == 0 else f"{signed(dd)}° vs last close · {words}"
@@ -420,9 +428,9 @@ def wrap_badge(label):
 def build_weekly(latest, hist, rows, run_day):
     weeks = weekly_averages(hist)
     wk = weeks[-1]
-    avg = round(wk["avg"])
+    avg = deg(wk["avg"])
     c = cond_of(avg)
-    prev = round(weeks[-2]["avg"]) if len(weeks) > 1 else None
+    prev = deg(weeks[-2]["avg"]) if len(weeks) > 1 else None
     if prev is None:
         vs, col = "First week on record", SOFT
     elif avg == prev:
@@ -433,7 +441,7 @@ def build_weekly(latest, hist, rows, run_day):
     lo = min(days, key=lambda p: p["s"])
     hi = max(days, key=lambda p: p["s"])
     n = len(days)
-    stats = f"Low {round(lo['s'])}° {lo['date']:%a} · High {round(hi['s'])}° {hi['date']:%a} · {n} trading day{'s' * (n != 1)}"
+    stats = f"Low {deg(lo['s'])}° {lo['date']:%a} · High {deg(hi['s'])}° {hi['date']:%a} · {n} trading day{'s' * (n != 1)}"
     lines = (f'<span style="font-size: 26px; color: {col}">{html.escape(vs)}</span>'
              f'<span style="font-size: 22px; color: #9AA3B2">{html.escape(stats)}</span>')
 
@@ -664,6 +672,11 @@ def main():
                 skip(f"the weekly wrap goes out on Saturdays (Sunday as a backup), {run_day} is a {run_day:%A}")
             if mon != run_day - timedelta(days=run_day.weekday()):
                 skip(f"no trading data from the week that just ended (latest data {data_day})")
+            last_close = mon + timedelta(days=4)
+            while last_close > mon and not is_trading_day(last_close):
+                last_close -= timedelta(days=1)
+            if run_day.weekday() == 5 and data_day < last_close:
+                skip(f"the week's last close ({last_close}) is not in the data yet; Sunday's backup run will post the wrap")
     else:
         if a.force:
             prev = data_day.replace(day=1) - timedelta(days=1) if data_day.month == run_day.month else data_day

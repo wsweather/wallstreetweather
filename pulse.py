@@ -15,6 +15,7 @@ On GitHub:     the workflow in .github/workflows/pulse.yml runs it every weekday
 
 import io
 import json
+import math
 import os
 import sys
 from datetime import datetime, timezone
@@ -248,7 +249,7 @@ def year_ago(pulse, ndx, today):
     if p.empty:
         return None
     d = p.index[-1]
-    out = {"date": d.strftime("%Y-%m-%d"), "score": round(float(p.iloc[-1]))}
+    out = {"date": d.strftime("%Y-%m-%d"), "score": math.floor(round(float(p.iloc[-1]), 1) + 0.5)}
     j = ndx.index.get_indexer([d])[0]
     if j >= 0 and j + FWD < len(ndx):
         out["ndx_3m_return"] = round(float(ndx.iloc[j + FWD] / ndx.iloc[j] - 1) * 100, 1)
@@ -285,7 +286,8 @@ def load_fresh():
     """Download, and if any scored input lacks the expected close, wait and try again."""
     import time
     want = expected_close()
-    raw = load_data()
+    cut = lambda r: {k: v[v.index <= pd.Timestamp(want)] for k, v in r.items()}   # no unfinished intraday bar
+    raw = cut(load_data())
     for attempt in range(1, RETRIES + 1):
         stale = missing_closes(raw, want)
         if not stale:
@@ -295,7 +297,7 @@ def load_fresh():
             break
         print(f"     missing the {want} close for {', '.join(stale)}: waiting {RETRY_WAIT // 60} min (try {attempt}/{RETRIES})")
         time.sleep(RETRY_WAIT)
-        raw = load_data()
+        raw = cut(load_data())
     stale = missing_closes(raw, want)
     if stale:
         print(f"WARNING: still no {want} close for {', '.join(stale)}; the site updates, but no X post tonight")
@@ -315,29 +317,34 @@ def main():
     if not (0 <= score <= 100):
         sys.exit(f"Score {score} out of range: nothing published.")
 
+    def deg(v):
+        """Whole degrees exactly as the site shows them: from the 1-decimal value in history.json,
+        with .5 rounded up like JavaScript's Math.round (Python's round() would send 24.5 to 24)."""
+        return math.floor(round(float(v), 1) + 0.5)
+
     def back(n):
-        return round(float(valid.iloc[-1 - n])) if len(valid) > n else None
+        return deg(valid.iloc[-1 - n]) if len(valid) > n else None
 
     inputs_out = []
     for key, name, desc, _, weight in INPUTS:
         v = scores.loc[today, key]
         inputs_out.append({
             "key": key, "name": name, "description": desc, "weight": weight,
-            "score": None if pd.isna(v) else round(float(v)),
-            "rating": None if pd.isna(v) else rating(float(v)),
+            "score": None if pd.isna(v) else deg(v),
+            "rating": None if pd.isna(v) else rating(deg(v)),
         })
 
     latest = {
         "version": "0.3",
         "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "date": today.strftime("%Y-%m-%d"),
-        "score": round(score),
-        "rating": rating(round(score)),   # same rounding as the shown score
+        "score": deg(score),
+        "rating": rating(deg(score)),   # same rounding as the shown score
         "previous_close": back(1),
         "week_ago": back(5),
         "month_ago": back(21),
-        "low_30d": round(float(valid.iloc[-30:].min())),   # lowest of the last 30 sessions
-        "high_30d": round(float(valid.iloc[-30:].max())),
+        "low_30d": deg(valid.iloc[-30:].min()),   # lowest of the last 30 sessions
+        "high_30d": deg(valid.iloc[-30:].max()),
         "turn": turn_signal(pulse),
         "credit_source": credit_source,
         "stale_inputs": stale,   # tickers without the expected close: xpost.py skips the post
