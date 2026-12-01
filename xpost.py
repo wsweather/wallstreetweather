@@ -44,7 +44,11 @@ OUT = os.path.join(ROOT, "out")
 FONTS = os.path.join(ROOT, "post", "fonts")
 POSTED = os.path.join(DATA, "xposted.json")
 NY = ZoneInfo("America/New_York")
-CASHTAGS = "$NDX"   # X allows only one cashtag per post via the API
+# One cashtag per post (the X API refuses more). Each post takes the next one in this list after
+# the one used last time (saved in data/xposted.json), dailies and weekly wraps alike.
+# 6 tags over 5 weekdays, so each tag lands on a different weekday every week.
+CASHTAG_ROTATION = ["$NDX", "$SPY", "$VIX", "$QQQ", "$DIA", "$IWM"]
+CASHTAGS = CASHTAG_ROTATION[0]   # replaced in main() with the next tag in the rotation
 
 # ---------------------------------------------------------------- weather scale
 # Same scale and colors as the website (index.html)
@@ -565,6 +569,14 @@ def summary(lines):
             f.write("\n".join(lines) + "\n")
 
 
+def next_cashtag(last_post):
+    """The tag after the one in the last post; older records without a 'cashtag' field are read from the text."""
+    last = last_post.get("cashtag") or next((w for w in reversed(last_post.get("text", "").split()) if w.startswith("$")), None)
+    if last not in CASHTAG_ROTATION:
+        return CASHTAG_ROTATION[0]
+    return CASHTAG_ROTATION[(CASHTAG_ROTATION.index(last) + 1) % len(CASHTAG_ROTATION)]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--live", action="store_true", help="really post (default: dry run)")
@@ -597,6 +609,8 @@ def main():
             done = json.load(f)
         if done.get("date") == latest["date"] and live:
             skip(f"already posted for {latest['date']} (post {done.get('id')})")
+    global CASHTAGS
+    CASHTAGS = next_cashtag(done if os.path.exists(POSTED) else {})
 
     kind = a.kind
     if kind == "auto":
@@ -623,7 +637,7 @@ def main():
     tweet_id = post_to_x(text, png, alt)
     print(f"Posted: https://x.com/WSWeatherApp/status/{tweet_id}")
     with open(POSTED, "w") as f:
-        json.dump({"date": latest["date"], "kind": kind, "id": tweet_id,
+        json.dump({"date": latest["date"], "kind": kind, "id": tweet_id, "cashtag": CASHTAGS,
                    "posted_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "text": text}, f, indent=2)
     summary([f"**Posted {kind} to X:** https://x.com/WSWeatherApp/status/{tweet_id}", "", "> " + text])
 
