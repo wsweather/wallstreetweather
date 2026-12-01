@@ -407,11 +407,14 @@ def build_daily(latest, hist, rows):
 
 
 # ---------------------------------------------------------------- weekly wrap
-BADGE = ('<div style="display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; '
-         'background: linear-gradient(90deg, #7B6FD6, #F0642E); white-space: nowrap">'
-         '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#0B111C" stroke-width="2.4" stroke-linecap="round" '
-         'stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'
-         '<span class="sg" style="font-size: 28px; font-weight: 700; letter-spacing: 2px; color: #0B111C">WEEKLY WRAP</span></div>')
+def wrap_badge(label):
+    """The one 'wrap' badge for weekly and monthly posts: storm-to-heat gradient outline."""
+    return ('<div style="display: flex; align-items: center; gap: 10px; padding: 11px 22px; border-radius: 999px; '
+            'border: 3px solid transparent; background: linear-gradient(#0B111C, #0B111C) padding-box, '
+            'linear-gradient(90deg, #7B6FD6, #F0642E) border-box; white-space: nowrap">'
+            '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#E8ECF2" stroke-width="2.2" stroke-linecap="round" '
+            'stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'
+            f'<span class="sg" style="font-size: 28px; font-weight: 700; letter-spacing: 2px; color: #E8ECF2">{label}</span></div>')
 
 
 def build_weekly(latest, hist, rows, run_day):
@@ -449,7 +452,7 @@ def build_weekly(latest, hist, rows, run_day):
         else:
             tiles += closed_tile(d)
     header = ('<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">'
-              + title_block(f"Week of {wk['mon'].day} {wk['mon']:%b} · Mon–Fri") + BADGE + "</div>")
+              + title_block(f"Week of {wk['mon'].day} {wk['mon']:%b} · Mon–Fri") + wrap_badge("WEEKLY WRAP") + "</div>")
     body = (header + hero(avg, lines)
             + section("WEEKLY AVERAGE · LAST 13 WEEKS", chart, "; border-top: 1px solid #263041; padding-top: 16px")
             + section("THIS WEEK", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
@@ -609,7 +612,7 @@ def build_monthly(hist, ym):
     import recap
     doc, text = recap.build(hist, ym)
     y, m = int(ym[:4]), int(ym[5:])
-    alt = (f"Wall Street Weather monthly recap for {recap.MONTHS[m - 1]} {y}: " + text.split("\n", 2)[-1].replace("\n", " ")
+    alt = (f"Wall Street Weather monthly wrap for {recap.MONTHS[m - 1]} {y}: " + text.split("\n", 2)[-1].replace("\n", " ")
            + " Calendar of every trading day and a day-by-day bar chart.")
     return doc, text, alt
 

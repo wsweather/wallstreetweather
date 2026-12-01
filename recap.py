@@ -14,7 +14,7 @@ import sys
 from datetime import date, timedelta
 
 import xpost
-from xpost import COND, cond_of, icon, page, title_block, is_trading_day
+from xpost import COND, cond_of, icon, page, title_block, is_trading_day, wrap_badge
 
 MONTHS = "January February March April May June July August September October November December".split()
 
@@ -115,13 +115,6 @@ def day_bars(days, rows):
             f'{g}{b}{lab(0, "start")}{lab(n - 1, "end")}</svg></div>')
 
 
-BADGE = ('<div style="display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; '
-         'border: 2px solid #E8ECF2; white-space: nowrap">'
-         '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#E8ECF2" stroke-width="2.2" stroke-linecap="round" '
-         'stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'
-         '<span class="sg" style="font-size: 26px; font-weight: 700; letter-spacing: 2px">MONTHLY RECAP</span></div>')
-
-
 def build(hist, ym):
     y, m = int(ym[:4]), int(ym[5:])
     days, avg, counts, ndx, months, rank = month_stats(hist, ym)
@@ -136,7 +129,7 @@ def build(hist, ym):
     place = f"Low {round(lo['s'])}° on {lo['date'].day} {lo['date']:%b} · High {round(hi['s'])}° on {hi['date'].day} {hi['date']:%b}"
     ndx_line = f"Nasdaq-100 {'+' if ndx >= 0 else '−'}{abs(ndx):.1f}%" if ndx is not None else ""
     header = ('<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">'
-              + title_block(f"{MONTHS[m - 1]} {y} in weather") + BADGE + "</div>")
+              + title_block(f"{MONTHS[m - 1]} {y} in weather") + wrap_badge("MONTHLY WRAP") + "</div>")
     hero = (f'<div style="display: flex; align-items: center; gap: 32px">{icon(c["name"], 200, True)}'
             '<div style="display: flex; flex-direction: column; gap: 10px">'
             '<div style="display: flex; align-items: center; gap: 22px">'
