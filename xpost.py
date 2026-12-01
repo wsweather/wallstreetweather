@@ -1,13 +1,16 @@
 """
-Wall Street Weather: post the daily reading to X (@WSWeatherApp).
+Wall Street Weather: post the readings to X (@WSWeatherApp).
 
-Runs after pulse.py in the GitHub Action. Reads data/latest.json, data/history.json
-and data/history.csv, decides what to post, renders a 1080x1080 image with headless
-Chrome and posts it through the official X API (v2, OAuth 1.0a user context).
+Three kinds of post, each a 1080x1080 image rendered with headless Chrome and posted through
+the official X API (v2, OAuth 1.0a user context):
 
-    Mon-Thu   daily post
-    Friday    Weekly wrap (on Thursday instead when Friday is a market holiday)
-    Holidays  nothing (also nothing when the data did not update today)
+    daily     every trading day after the close (pulse.yml, right after pulse.py)
+    weekly    the Weekly wrap, Saturday afternoon Helsinki time (recaps.yml)
+    monthly   the monthly recap, on the first trading day of a month before the US open (recaps.yml)
+
+Nothing is posted on market holidays, when the data did not update, or twice for the same
+day, week or month (data/xposted.json keeps a record per kind). Each post takes the next
+cashtag in CASHTAG_ROTATION.
 
 Dry run is the default: the image and text are written to out/ and nothing is posted.
 Live posting needs --live (or X_POST_LIVE=true) and these environment variables,
@@ -15,9 +18,9 @@ stored as GitHub Secrets:
     X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET
 
 Run locally:
-    python xpost.py                      dry run for today (skips if not a posting day)
-    python xpost.py --force              dry run with the latest data, whatever the day
-    python xpost.py --force --kind weekly
+    python xpost.py                          daily dry run for today (skips if not a posting day)
+    python xpost.py --kind weekly --force    weekly wrap of the latest week, whatever the day
+    python xpost.py --kind monthly --force   recap of the last complete month
 """
 
 import argparse
@@ -577,49 +580,96 @@ def next_cashtag(last_post):
     return CASHTAG_ROTATION[(CASHTAG_ROTATION.index(last) + 1) % len(CASHTAG_ROTATION)]
 
 
+def load_record():
+    """data/xposted.json: {"last": <latest post of any kind>, "daily": ..., "weekly": ..., "monthly": ...}."""
+    if not os.path.exists(POSTED):
+        return {}
+    with open(POSTED) as f:
+        rec = json.load(f)
+    if "kind" in rec:   # first-day format: one flat record of a daily post
+        rec = {"last": rec, rec["kind"]: rec}
+    return rec
+
+
+def first_trading_day_of_month(d):
+    x = d.replace(day=1)
+    while not is_trading_day(x):
+        x += timedelta(days=1)
+    return x
+
+
+def build_monthly(hist, ym):
+    import recap
+    doc, text = recap.build(hist, ym)
+    y, m = int(ym[:4]), int(ym[5:])
+    alt = (f"Wall Street Weather monthly recap for {recap.MONTHS[m - 1]} {y}: " + text.split("\n", 2)[-1].replace("\n", " ")
+           + " Calendar of every trading day and a day-by-day bar chart.")
+    return doc, text, alt
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--live", action="store_true", help="really post (default: dry run)")
     ap.add_argument("--force", action="store_true", help="ignore the day and data-date checks")
-    ap.add_argument("--kind", choices=["auto", "daily", "weekly"], default="auto")
+    ap.add_argument("--kind", choices=["daily", "weekly", "monthly"], default="daily")
     ap.add_argument("--date", help="pretend today is YYYY-MM-DD (New York), for testing")
     a = ap.parse_args()
     live = a.live or os.environ.get("X_POST_LIVE", "").lower() == "true"
+    kind = a.kind
 
     latest, hist, rows = load()
     run_day = date.fromisoformat(a.date) if a.date else datetime.now(NY).date()
     data_day = date.fromisoformat(latest["date"])
     if hist[-1]["d"] != latest["date"]:
         sys.exit("latest.json and history.json disagree: nothing posted.")
-
-    def skip(why):
-        print(f"No post: {why}")
-        summary([f"**No X post:** {why}"])
-        sys.exit(0)
-
-    if not a.force:
-        if run_day.weekday() >= 5:
-            skip(f"{run_day} is a weekend")
-        if not is_trading_day(run_day):
-            skip(f"{run_day} is a market holiday")
-        if data_day != run_day:
-            skip(f"data is from {data_day}, not today ({run_day}): the update did not run or the market was closed")
-    if os.path.exists(POSTED):
-        with open(POSTED) as f:
-            done = json.load(f)
-        if done.get("date") == latest["date"] and live:
-            skip(f"already posted for {latest['date']} (post {done.get('id')})")
-    global CASHTAGS
-    CASHTAGS = next_cashtag(done if os.path.exists(POSTED) else {})
-
-    kind = a.kind
-    if kind == "auto":
-        kind = "weekly" if last_trading_day_of_week(data_day) else "daily"
     if len(hist) < 2:
         sys.exit("Not enough history to post.")
 
+    def skip(why):
+        print(f"No post: {why}")
+        summary([f"**No {kind} X post:** {why}"])
+        sys.exit(0)
+
+    # what this post covers, and the checks for it
+    if kind == "daily":
+        key = latest["date"]
+        if not a.force:
+            if not is_trading_day(run_day):
+                skip(f"{run_day} is a weekend or a market holiday")
+            if data_day != run_day:
+                skip(f"data is from {data_day}, not today ({run_day}): the update did not run or the market was closed")
+    elif kind == "weekly":
+        mon = data_day - timedelta(days=data_day.weekday())
+        key = mon.isoformat()
+        if not a.force:
+            if run_day.weekday() != 5:
+                skip(f"the weekly wrap goes out on Saturdays, {run_day} is a {run_day:%A}")
+            if mon != run_day - timedelta(days=5):
+                skip(f"no trading data from the week that just ended (latest data {data_day})")
+    else:
+        if a.force:
+            prev = data_day.replace(day=1) - timedelta(days=1) if data_day.month == run_day.month else data_day
+        else:
+            if not is_trading_day(run_day) or first_trading_day_of_month(run_day) != run_day:
+                skip(f"{run_day} is not the first trading day of {run_day:%B}")
+            prev = run_day.replace(day=1) - timedelta(days=1)
+            if data_day.strftime("%Y-%m") != prev.strftime("%Y-%m"):
+                skip(f"latest data ({data_day}) is not the last close of {prev:%B}")
+        key = prev.strftime("%Y-%m")
+        if not any(p["d"].startswith(key) for p in hist):
+            skip(f"no data for {key}")
+
+    record = load_record()
+    if live and record.get(kind, {}).get("for") == key or live and kind == "daily" and record.get("daily", {}).get("date") == key:
+        skip(f"already posted the {kind} post for {key}")
+    global CASHTAGS
+    CASHTAGS = next_cashtag(record.get("last", {}))
+
     if kind == "weekly":
         doc, text, alt = build_weekly(latest, hist, rows, max(run_day, data_day))
+    elif kind == "monthly":
+        doc, text, alt = build_monthly(hist, key)
+        text = f"{text} {CASHTAGS}"
     else:
         doc, text, alt = build_daily(latest, hist, rows)
     png = render(doc, f"post-{kind}")
@@ -628,17 +678,20 @@ def main():
     with open(os.path.join(OUT, "alt.txt"), "w") as f:
         f.write(alt + "\n")
 
-    print(f"{kind} post for {latest['date']} ({len(text)} chars):\n  {text}\n  image: {os.path.relpath(png, ROOT)}")
+    print(f"{kind} post for {key} ({len(text)} chars):\n  {text}\n  image: {os.path.relpath(png, ROOT)}")
     if not live:
         print("Dry run: nothing posted.")
-        summary([f"**Dry run, {kind} post for {latest['date']}** (download the image from the run's artifacts)", "", "> " + text])
+        summary([f"**Dry run, {kind} post for {key}** (download the image from the run's artifacts)", "", "> " + text])
         return
 
     tweet_id = post_to_x(text, png, alt)
     print(f"Posted: https://x.com/WSWeatherApp/status/{tweet_id}")
+    entry = {"for": key, "date": latest["date"], "kind": kind, "id": tweet_id, "cashtag": CASHTAGS,
+             "posted_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "text": text}
+    record[kind] = entry
+    record["last"] = entry
     with open(POSTED, "w") as f:
-        json.dump({"date": latest["date"], "kind": kind, "id": tweet_id, "cashtag": CASHTAGS,
-                   "posted_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "text": text}, f, indent=2)
+        json.dump(record, f, indent=2, ensure_ascii=False)
     summary([f"**Posted {kind} to X:** https://x.com/WSWeatherApp/status/{tweet_id}", "", "> " + text])
 
 
