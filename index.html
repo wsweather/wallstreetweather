@@ -234,7 +234,7 @@ function icon(name, size, label) {
 }
 const pct = v => v == null ? '–' : (v > 0 ? '+' : '') + v + '%';
 const el = (tag, attrs = {}, html = '') => { const e = document.createElement(tag); Object.assign(e, attrs); e.innerHTML = html; return e; };
-const fmtDate = (d, opts) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }, opts || {}));
+const fmtDate = (d, opts) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }, opts || {}));
 
 function drawGauge(score) {
   const g = document.getElementById('gauge');
@@ -328,7 +328,7 @@ async function load() {
     const dots = wk.map((w, i) => `<circle data-i="${i}" cx="${x(i).toFixed(1)}" cy="${y(w.v).toFixed(1)}" r="${i === wk.length - 1 ? 5 : 4}" fill="${condOf(w.v).hex}" stroke="#E8ECF2" stroke-width="0"/>`).join('');
     const step = (W - L - R) / (wk.length - 1);
     const hits = wk.map((w, i) => `<rect data-i="${i}" x="${(x(i) - step / 2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${H}" fill="transparent" style="cursor:pointer"/>`).join('');
-    const lab = (i, a) => `<text x="${x(i)}" y="${H - 4}" text-anchor="${a}" font-size="11" fill="#9AA3B2">${new Date(wk[i].mon + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</text>`;
+    const lab = (i, a) => `<text x="${x(i)}" y="${H - 4}" text-anchor="${a}" font-size="11" fill="#9AA3B2">${new Date(wk[i].mon + 'T12:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</text>`;
     box.innerHTML = `<svg width="${W}" height="${H}" style="display:block">${g}${area}${segs}${dots}${lab(0, 'start')}${lab(wk.length - 1, 'end')}${hits}</svg><div class="tip" id="wtip"></div>`;
     const wtip = box.querySelector('#wtip'), svg = box.querySelector('svg');
     const hide = () => { wtip.style.display = 'none'; svg.querySelectorAll('circle').forEach(c => c.setAttribute('stroke-width', '0')); };

@@ -98,7 +98,11 @@ def signed(n):
 
 
 def day_label(d):            # "Fri 27 Nov"
-    return f"{d:%a} {d.day} {d:%b}"
+    return f"{d:%a}, {d:%b} {d.day}"
+
+
+def month_day(d):            # "Nov 30"
+    return f"{d:%b} {d.day}"
 
 
 def short_day(d):            # "Fri 27"
@@ -374,6 +378,40 @@ def day_change(hist):
     return dd, WORDS[cn["name"]][0 if dd > 0 else 1], UP if dd > 0 else DOWN
 
 
+# ---------------------------------------------------------------- post text
+# Every post looks the same:
+#   ⛈️ Wall Street Weather · Mon, Nov 30
+#
+#   10° Storm · extreme fear
+#   ↗️ Storm easing
+#
+#   $NDX
+ARROWS = {1: "\u2197\ufe0f", -1: "\u2198\ufe0f", 0: "\u27a1\ufe0f"}   # ↗️ warmer, ↘️ colder, ➡️ unchanged
+
+
+def arrow(change):
+    return ARROWS[(change > 0) - (change < 0)]
+
+
+def post_text(c, reading, arrow_mark, note, when, extra=None):
+    lines = [f"{c['emoji']} Wall Street Weather · {when}", "", reading, f"{arrow_mark} {note}"]
+    if extra:
+        lines.append(extra)
+    return "\n".join(lines + ["", CASHTAGS])
+
+
+def compare_note(now, before, label):
+    """'Warmer than last week', 'Turned to Rain from Storm', 'Same as October'..."""
+    if before is None:
+        return "First on record"
+    cn, cb = cond_of(now), cond_of(before)
+    if cn["name"] != cb["name"]:
+        return f"Turned to {cn['name']} from {cb['name']}"
+    if now == before:
+        return f"Same as {label}"
+    return f"{'Warmer' if now > before else 'Colder'} than {label}"
+
+
 def build_daily(latest, hist, rows):
     today = hist[-1]
     s = deg(today["s"])
@@ -393,8 +431,8 @@ def build_daily(latest, hist, rows):
                  f'<span id="moved" style="font-size: 25px; color: #E8ECF2; white-space: nowrap">{moved}</span></div>')
 
     last30 = hist[-30:]
-    chart = line_chart([p["s"] for p in last30], f'{last30[0]["date"].day} {last30[0]["date"]:%b}',
-                       f'{today["date"].day} {today["date"]:%b}', 190, False, "d")
+    chart = line_chart([p["s"] for p in last30], month_day(last30[0]["date"]),
+                       month_day(today["date"]), 190, False, "d")
     last5 = hist[-5:]
     tiles = "".join(tile(p["date"], p["s"], i == len(last5) - 1) for i, p in enumerate(last5))
     body = (title_block(f"Market conditions at the close · {day_label(today['date'])}")
@@ -402,13 +440,8 @@ def build_daily(latest, hist, rows):
             + section("LAST 30 SESSIONS", chart)
             + section("LAST 5 SESSIONS", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
 
-    mood = c["mood"].capitalize()
-    if dd == 0:
-        text = f"{c['emoji']} Wall Street Weather: {s}° {c['name']}. {mood}, unchanged vs last close. {CASHTAGS}"
-    else:
-        w = words if words.startswith("Turned") else words.lower()
-        w = w[0].lower() + w[1:]
-        text = f"{c['emoji']} Wall Street Weather: {s}° {c['name']}. {mood}, {w} ({signed(dd).replace(chr(0x2212), '-')}° vs last close). {CASHTAGS}"
+    note = f"Unchanged from {hist[-2]['date']:%A}" if dd == 0 else words
+    text = post_text(c, f"{s}° {c['name']} · {c['mood']}", arrow(dd), note, day_label(today["date"]))
     alt = (f"Wall Street Weather at the close on {day_label(today['date'])}: {s}° {c['name']} ({c['mood']}), "
            f"{change.replace(' · ', ', ').replace(chr(0x2212), 'minus ')}. Line chart of the last 30 sessions and tiles for the last 5.")
     return page(body), text, alt
@@ -446,8 +479,8 @@ def build_weekly(latest, hist, rows, run_day):
              f'<span style="font-size: 22px; color: #9AA3B2">{html.escape(stats)}</span>')
 
     last13 = weeks[-13:]
-    chart = line_chart([w["avg"] for w in last13], f'{last13[0]["mon"].day} {last13[0]["mon"]:%b}',
-                       f'{wk["mon"].day} {wk["mon"]:%b}', 250, True, "w")
+    chart = line_chart([w["avg"] for w in last13], month_day(last13[0]["mon"]),
+                       month_day(wk["mon"]), 250, True, "w")
     by_date = {p["date"]: p for p in days}
     last_day = days[-1]["date"]
     tiles = ""
@@ -460,18 +493,14 @@ def build_weekly(latest, hist, rows, run_day):
         else:
             tiles += closed_tile(d)
     header = ('<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">'
-              + title_block(f"Week of {wk['mon'].day} {wk['mon']:%b} · Mon–Fri") + wrap_badge("WEEKLY WRAP") + "</div>")
+              + title_block(f"Week of {month_day(wk['mon'])} · Mon–Fri") + wrap_badge("WEEKLY WRAP") + "</div>")
     body = (header + hero(avg, lines)
             + section("WEEKLY AVERAGE · LAST 13 WEEKS", chart, "; border-top: 1px solid #263041; padding-top: 16px")
             + section("THIS WEEK", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
 
-    if prev is None or avg == prev:
-        tail = "same as last week" if prev is not None else "first week on record"
-    else:
-        tail = f"{'up' if avg > prev else 'down'} {abs(avg - prev)}° from last week ({prev}°)"
-    text = (f"{c['emoji']} Wall Street Weather weekly wrap: {avg}° {c['name']} on average. "
-            f"{c['mood'].capitalize()}, {tail}. {CASHTAGS}")
-    alt = (f"Wall Street Weather weekly wrap for the week of {wk['mon'].day} {wk['mon']:%B}: average {avg}° {c['name']} "
+    text = post_text(c, f"{avg}° {c['name']} · {c['mood']} (weekly average)", arrow(avg - prev if prev is not None else 0),
+                     compare_note(avg, prev, "last week"), f"Week of {month_day(wk['mon'])}")
+    alt = (f"Wall Street Weather weekly wrap for the week of {wk['mon']:%B} {wk['mon'].day}: average {avg}° {c['name']} "
            f"({c['mood']}), {vs[0].lower() + vs[1:].replace(chr(0x2212), 'minus ')}. {stats}. Line chart of weekly averages over 13 weeks.")
     return page(body), text, alt
 
@@ -647,10 +676,10 @@ def log_post(entry):
 
 def build_monthly(hist, ym):
     import recap
-    doc, text = recap.build(hist, ym)
-    y, m = int(ym[:4]), int(ym[5:])
-    alt = (f"Wall Street Weather monthly wrap for {recap.MONTHS[m - 1]} {y}: " + text.split("\n", 2)[-1].replace("\n", " ")
-           + " Calendar of every trading day and a day-by-day bar chart.")
+    doc, p = recap.build(hist, ym)
+    text = post_text(p["c"], p["reading"], arrow(p["change"]), p["note"], p["when"], p["extra"])
+    alt = (f"Wall Street Weather monthly wrap for {p['when']}: {p['reading']}. {p['note']}. {p['alt']} "
+           "Calendar of every trading day and a day-by-day bar chart.")
     return doc, text, alt
 
 
@@ -730,7 +759,6 @@ def main():
         doc, text, alt = build_weekly(latest, hist, rows, max(run_day, data_day))
     elif kind == "monthly":
         doc, text, alt = build_monthly(hist, key)
-        text = f"{text} {CASHTAGS}"
     else:
         doc, text, alt = build_daily(latest, hist, rows)
     png = render(doc, f"post-{kind}")

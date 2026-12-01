@@ -108,7 +108,7 @@ def day_bars(days, rows):
         v = max(p["s"], top * 0.012)
         b += f'<rect x="{x:.1f}" y="{y(v):.1f}" width="{bw:.1f}" height="{y(0) - y(v):.1f}" rx="3" fill="{cond_of(p["s"])["hex"]}"/>'
     lab = lambda k, a: (f'<text x="{L + k * step + step / 2:.1f}" y="{H - 2}" text-anchor="{a}" font-size="16" font-family="Inter, sans-serif" '
-                        f'fill="#9AA3B2">{days[k]["date"].day} {days[k]["date"]:%b}</text>')
+                        f'fill="#9AA3B2">{days[k]["date"]:%b} {days[k]["date"].day}</text>')
     return ('<div style="display: flex; flex-direction: column; gap: 8px; flex: 1">'
             '<span style="font-size: 17px; color: #9AA3B2; letter-spacing: 1px; height: 22px">DAY BY DAY</span>'
             f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="Bar chart of each day\'s reading">'
@@ -126,7 +126,7 @@ def build(hist, ym):
     else:
         share = " · ".join(f"{counts[x['name']]} {x['name']}" for x in COND if counts[x['name']]) + " days"
     lo = min(days, key=lambda p: p["s"]); hi = max(days, key=lambda p: p["s"])
-    place = f"Low {deg(lo['s'])}° on {lo['date'].day} {lo['date']:%b} · High {deg(hi['s'])}° on {hi['date'].day} {hi['date']:%b}"
+    place = f"Low {deg(lo['s'])}° on {lo['date']:%b} {lo['date'].day} · High {deg(hi['s'])}° on {hi['date']:%b} {hi['date'].day}"
     ndx_line = f"Nasdaq-100 {'+' if ndx >= 0 else '−'}{abs(ndx):.1f}%" if ndx is not None else ""
     header = ('<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">'
               + title_block(f"{MONTHS[m - 1]} {y} in weather") + wrap_badge("MONTHLY WRAP") + "</div>")
@@ -143,10 +143,20 @@ def build(hist, ym):
     lower = ('<div style="display: flex; gap: 40px; align-items: flex-start; border-top: 1px solid #263041; padding-top: 22px">'
              + calendar(days, y, m) + day_bars(days, cal_rows(y, m)) + '</div>')
     doc = page(header + hero + lower)
-    said = f"All {n} trading days were {c['name']}" if main == n else share
-    text = (f"{MONTHS[m - 1]} {y} in weather {c['emoji']}\n\n{said}. Average {deg(avg)}°.\n\n"
-            f"Coldest day: {deg(lo['s'])}° on {lo['date']:%a} {lo['date'].day} {lo['date']:%b}. Warmest: {deg(hi['s'])}° on {hi['date']:%a} {hi['date'].day} {hi['date']:%b}.")
-    return doc, text
+    # the post text, as parts: xpost.py puts them in the shared post layout with the cashtag
+    prev_key = f"{y - (m == 1)}-{(m - 2) % 12 + 1:02d}"
+    prev_avg = next((v for v, k in months if k == prev_key), None)
+    now, before = deg(avg), (deg(prev_avg) if prev_avg is not None else None)
+    parts = {
+        "c": c,
+        "reading": f"{now}° {c['name']} · {c['mood']} (monthly average)",
+        "change": (now - before) if before is not None else 0,
+        "note": xpost.compare_note(now, before, MONTHS[(m - 2) % 12]),
+        "extra": f"All {n} trading days were {c['name']}" if main == n else share,
+        "when": f"{MONTHS[m - 1]} {y}",
+        "alt": f"{share}. {place}.",
+    }
+    return doc, parts
 
 
 if __name__ == "__main__":
@@ -156,7 +166,7 @@ if __name__ == "__main__":
     else:
         last = hist[-1]["date"].replace(day=1) - timedelta(days=1)
         ym = f"{last.year}-{last.month:02d}"
-    doc, text = build(hist, ym)
+    doc, parts = build(hist, ym)
     png = xpost.render(doc, f"recap-{ym}")
     print(png)
-    print(text)
+    print(xpost.post_text(parts["c"], parts["reading"], xpost.arrow(parts["change"]), parts["note"], parts["when"], parts["extra"]))
