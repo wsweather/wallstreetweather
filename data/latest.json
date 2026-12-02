@@ -1,12 +1,12 @@
 {
   "version": "0.3",
-  "updated_utc": "2026-12-02T00:46Z",
-  "date": "2026-12-01",
-  "score": 20,
+  "updated_utc": "2026-12-02T21:46Z",
+  "date": "2026-12-02",
+  "score": 24,
   "rating": "Extreme fear",
-  "previous_close": 10,
+  "previous_close": 20,
   "week_ago": 3,
-  "month_ago": 12,
+  "month_ago": 7,
   "low_30d": 1,
   "high_30d": 27,
   "turn": "Turning up from extreme fear",
@@ -26,7 +26,7 @@
       "name": "Nasdaq-100 momentum",
       "description": "Nasdaq-100 vs its 125-day average",
       "weight": 1.5,
-      "score": 6,
+      "score": 5,
       "rating": "Extreme fear"
     },
     {
@@ -34,15 +34,15 @@
       "name": "Volatility (VIX)",
       "description": "VIX vs its 50-day average",
       "weight": 1.0,
-      "score": 46,
-      "rating": "Neutral"
+      "score": 60,
+      "rating": "Greed"
     },
     {
       "key": "term",
       "name": "VIX term structure",
       "description": "30-day vs 3-month volatility; inverted = panic",
       "weight": 2.0,
-      "score": 27,
+      "score": 35,
       "rating": "Fear"
     },
     {
@@ -50,7 +50,7 @@
       "name": "Junk bonds vs Treasuries",
       "description": "Are investors still buying risky bonds?",
       "weight": 1.0,
-      "score": 9,
+      "score": 13,
       "rating": "Extreme fear"
     },
     {
@@ -58,7 +58,7 @@
       "name": "Stocks vs bonds",
       "description": "20-day stock return minus Treasury return",
       "weight": 1.0,
-      "score": 24,
+      "score": 20,
       "rating": "Extreme fear"
     },
     {
@@ -66,19 +66,19 @@
       "name": "Equal weight vs mega caps",
       "description": "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score",
       "weight": 0.0,
-      "score": 97,
+      "score": 98,
       "rating": "Extreme greed"
     }
   ],
   "markets": {
-    "spx": 7404.2,
-    "ndx": 27523.77
+    "spx": 7401.26,
+    "ndx": 27367.55
   },
   "history": {
     "year_ago": {
-      "date": "2025-12-01",
-      "score": 52,
-      "ndx_3m_return": -1.0
+      "date": "2025-12-02",
+      "score": 58,
+      "ndx_3m_return": -2.1
     },
     "after_under_10": {
       "threshold": 10,
