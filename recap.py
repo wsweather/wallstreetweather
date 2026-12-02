@@ -40,8 +40,7 @@ def month_stats(hist, ym):
     for p in hist:
         by.setdefault(p["d"][:7], []).append(p["s"])
     months = sorted((sum(v) / len(v), k) for k, v in by.items() if len(v) >= 15 and k <= ym)
-    rank = next(i for i, (_, k) in enumerate(months) if k == ym) + 1
-    return days, avg, counts, ndx, months, rank
+    return days, avg, counts, ndx, months
 
 
 def week_start(y, m):
@@ -117,7 +116,7 @@ def day_bars(days, rows):
 
 def build(hist, ym):
     y, m = int(ym[:4]), int(ym[5:])
-    days, avg, counts, ndx, months, rank = month_stats(hist, ym)
+    days, avg, counts, ndx, months = month_stats(hist, ym)
     c = cond_of(avg)
     n = len(days)
     main = counts[c["name"]]

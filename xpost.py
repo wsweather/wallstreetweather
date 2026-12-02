@@ -168,16 +168,6 @@ def is_trading_day(d):
     return d.weekday() < 5 and d not in nyse_holidays(d.year)
 
 
-def last_trading_day_of_week(d):
-    """True when no trading day is left in d's Mon-Fri week after d."""
-    nxt = d + timedelta(days=1)
-    while nxt.weekday() < 5:
-        if is_trading_day(nxt):
-            return False
-        nxt += timedelta(days=1)
-    return True
-
-
 # ---------------------------------------------------------------- data
 def load():
     with open(os.path.join(DATA, "latest.json")) as f:
@@ -648,13 +638,6 @@ def prev_trading_day(d):
     x = d - timedelta(days=1)
     while not is_trading_day(x):
         x -= timedelta(days=1)
-    return x
-
-
-def first_trading_day_of_month(d):
-    x = d.replace(day=1)
-    while not is_trading_day(x):
-        x += timedelta(days=1)
     return x
 
 

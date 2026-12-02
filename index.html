@@ -450,7 +450,7 @@ async function load() {
     document.getElementById('yprev').disabled = year === years[0];
     document.getElementById('ynext').disabled = year === years[years.length - 1];
     const wrapEl = document.getElementById('months'), info = document.getElementById('calinfo');
-    wrapEl.innerHTML = ''; wrapEl.classList.remove('focus'); info.textContent = 'Hover or tap a day or week to see its weather.';
+    wrapEl.innerHTML = ''; active = null; wrapEl.classList.remove('focus'); info.textContent = 'Hover or tap a day or week to see its weather.';
     const counts = Object.fromEntries(COND.map(x => [x.name, 0]));
     const DAY = 86400000;
     const labels = document.getElementById('mlabels'); labels.innerHTML = '';

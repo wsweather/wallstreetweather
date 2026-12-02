@@ -257,7 +257,8 @@ def year_ago(pulse, ndx, today):
 
 
 # Inputs that count in the reading (RSP is only used by the research-only breadth signal)
-SCORED_TICKERS = ["spx", "ndx", "vix", "vix3m", "spy", "ief", "hyg", "iei"]
+# The Yahoo inputs every reading needs. HYG and IEI only count when the FRED credit spread is off.
+SCORED_TICKERS = ["spx", "ndx", "vix", "vix3m", "spy", "ief"] + ([] if "hy_oas" in FRED else ["hyg", "iei"])
 RETRY_WAIT = 15 * 60   # seconds between downloads when a close is missing
 RETRIES = 3
 
@@ -306,6 +307,11 @@ def load_fresh():
 
 def main():
     raw, stale = load_fresh()
+    # A missing input would recalculate the whole history back to 2003 without it.
+    # Keep yesterday's data instead and fail the run, so the problem shows up.
+    gone = [YAHOO[k] for k in SCORED_TICKERS if k not in raw] + [s for k, s in FRED.items() if k not in raw]
+    if gone:
+        sys.exit(f"No data at all for {', '.join(gone)}: nothing published, the existing data is kept.")
     rawin, spx, ndx, credit_source = build_inputs(raw)
     scores, pulse = score_inputs(rawin)
 
@@ -371,6 +377,15 @@ def main():
     }
 
     os.makedirs(DATA_DIR, exist_ok=True)
+    # Holidays and the backup run: when the reading is exactly what is already saved,
+    # keep the old update time so git sees no change and nothing is committed.
+    try:
+        with open(os.path.join(DATA_DIR, "latest.json")) as f:
+            old = json.load(f)
+        if {k: v for k, v in old.items() if k != "updated_utc"} == {k: v for k, v in latest.items() if k != "updated_utc"}:
+            latest["updated_utc"] = old["updated_utc"]
+    except (OSError, ValueError, KeyError):
+        pass
     with open(os.path.join(DATA_DIR, "latest.json"), "w") as f:
         json.dump(latest, f, indent=2)
     hist = [{"d": d.strftime("%Y-%m-%d"), "s": round(float(v), 1), "n": round(float(ndx.loc[d]), 2)}
