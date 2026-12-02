@@ -1,21 +1,21 @@
 {
   "last": {
-    "for": "2026-12-01",
-    "date": "2026-12-01",
+    "for": "2026-12-02",
+    "date": "2026-12-02",
     "kind": "daily",
-    "id": "2127882010035208645",
-    "cashtag": "$VIX",
-    "posted_utc": "2026-12-01T21:46Z",
-    "text": "⛈️ Wall Street Weather · Tue, Dec 1\n\n20° Storm · extreme fear\n↗️ Storm easing\n\n$VIX"
+    "id": "2128244495225704496",
+    "cashtag": "$QQQ",
+    "posted_utc": "2026-12-02T21:46Z",
+    "text": "⛈️ Wall Street Weather · Wed, Dec 2\n\n24° Storm · extreme fear\n↗️ Storm easing\n\n$QQQ"
   },
   "daily": {
-    "for": "2026-12-01",
-    "date": "2026-12-01",
+    "for": "2026-12-02",
+    "date": "2026-12-02",
     "kind": "daily",
-    "id": "2127882010035208645",
-    "cashtag": "$VIX",
-    "posted_utc": "2026-12-01T21:46Z",
-    "text": "⛈️ Wall Street Weather · Tue, Dec 1\n\n20° Storm · extreme fear\n↗️ Storm easing\n\n$VIX"
+    "id": "2128244495225704496",
+    "cashtag": "$QQQ",
+    "posted_utc": "2026-12-02T21:46Z",
+    "text": "⛈️ Wall Street Weather · Wed, Dec 2\n\n24° Storm · extreme fear\n↗️ Storm easing\n\n$QQQ"
   },
   "monthly": {
     "for": "2026-11",
