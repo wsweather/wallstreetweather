@@ -412,6 +412,16 @@ def compare_note(now, before, label):
     return f"{'Warmer' if now > before else 'Colder'} than {label}"
 
 
+# Turn signal from pulse.py, shown as a two-part "SIGNAL | Storm passing" tag (same as the site)
+TURN_TEXT = {"Turning up from extreme fear": "Storm passing", "Turning down from extreme greed": "Heat breaking"}
+
+
+def signal_tag(label):
+    return ('<div style="display: flex"><span style="display: flex; border-radius: 8px; overflow: hidden; font-weight: 600">'
+            '<span style="background: #5C4A12; color: #F5C342; padding: 7px 14px; font-size: 17px; letter-spacing: 2.5px; display: flex; align-items: center">SIGNAL</span>'
+            f'<span style="background: #F5C342; color: #0B111C; padding: 6px 16px; font-size: 22px">{html.escape(label)}</span></span></div>')
+
+
 def build_daily(latest, hist, rows):
     today = hist[-1]
     s = deg(today["s"])
@@ -419,6 +429,9 @@ def build_daily(latest, hist, rows):
     dd, words, col = day_change(hist)
     change = "Unchanged vs last close" if dd == 0 else f"{signed(dd)}° vs last close · {words}"
     lines = f'<span style="font-size: 26px; color: {col}; font-weight: 600">{html.escape(change)}</span>'
+    turn = TURN_TEXT.get(latest.get("turn") or "")
+    if turn:
+        lines += signal_tag(turn)
 
     moves = what_moved(latest, rows)
     if moves:

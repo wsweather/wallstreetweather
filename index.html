@@ -279,7 +279,8 @@ async function load() {
   document.getElementById('mood').textContent = c.mood;
   document.getElementById('explain').textContent = c.text;
   const turnText = { 'Turning up from extreme fear': 'Storm passing', 'Turning down from extreme greed': 'Heat breaking' }[latest.turn];
-  if (turnText) document.getElementById('turn').appendChild(el('span', { style: 'display:inline-block;background:var(--sun);color:#0B111C;font-weight:600;font-size:13px;padding:4px 10px;border-radius:6px' }, turnText));
+  if (turnText) document.getElementById('turn').appendChild(el('span', { style: 'display:inline-flex;border-radius:6px;overflow:hidden;font-weight:600', title: 'Turn signal: fires when the reading climbs at least 10° off a Storm low (or drops 10° off a Heat high) within 10 sessions' },
+    `<span style="background:#5C4A12;color:var(--sun);font-size:11px;letter-spacing:1.5px;padding:4px 9px;display:flex;align-items:center">SIGNAL</span><span style="background:var(--sun);color:#0B111C;font-size:13px;padding:4px 10px">${turnText}</span>`));
   drawGauge(s);
   document.getElementById('gauge').setAttribute('aria-label', `Gauge at ${s} degrees, ${c.name}`);
 
