@@ -238,8 +238,16 @@ const fmtDate = (d, opts) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-U
 
 function drawGauge(score) {
   const g = document.getElementById('gauge');
-  const segs = [[0, 25, '#7B6FD6'], [25, 45, '#4F86C6'], [45, 55, '#BFD3E6'], [55, 75, '#F5C342'], [75, 100, '#F0642E']];
-  let s = segs.map(([a, b, c]) => `<path d="M 30 160 A 130 130 0 0 1 290 160" pathLength="100" fill="none" stroke="${c}" stroke-width="22" stroke-dasharray="${b - a - 0.4} 100" stroke-dashoffset="-${a}"/>`).join('');
+  // Smooth gradient from Storm to Heat, drawn as 100 thin slices (SVG has no gradient along an arc).
+  // The condition text keeps the fixed condition colors.
+  const stops = [[0, '#7B6FD6'], [15, '#7B6FD6'], [35, '#4F86C6'], [50, '#BFD3E6'], [65, '#F5C342'], [85, '#F0642E'], [100, '#F0642E']];
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = v => { for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) {
+    const [a, ca] = stops[i - 1], [b, cb] = stops[i], t = (v - a) / (b - a), x = rgb(ca), y = rgb(cb);
+    return `rgb(${x.map((q, k) => Math.round(q + (y[k] - q) * t)).join(',')})`; } };
+  let s = '';
+  for (let i = 0; i < 100; i++)
+    s += `<path d="M 30 160 A 130 130 0 0 1 290 160" pathLength="100" fill="none" stroke="${mix(i + 0.5)}" stroke-width="22" stroke-dasharray="${i === 99 ? 1 : 1.15} 100" stroke-dashoffset="-${i}"/>`;
   for (let v = 0; v <= 100; v += 5) {
     const t = (180 - v * 1.8) * Math.PI / 180, co = Math.cos(t), si = Math.sin(t), major = v % 25 === 0;
     const [r1, r2] = major ? [116, 102] : [116, 109];
@@ -523,8 +531,10 @@ async function load() {
   const x10 = h.after_under_10;
   if (x10 && x10.cases) tile('AFTER STORMS BELOW 10°', 'var(--storm)', icon('Storm', 32, false), pct(x10.avg_return),
     `Average Nasdaq-100 return 3 months later. Higher in ${x10.up} of ${x10.cases} cases, median ${pct(x10.median_return)}.`);
-  const m = h.next_month && h.next_month.ndx ? h.next_month : h.month;
-  if (m && m.ndx) tile(m.name.toUpperCase() + ' SEASONALITY', 'var(--rain)', '', `${m.ndx.pct_up}% <span style="font-size:16px;font-weight:500;color:var(--muted)">of years up</span>`,
+  // This month's seasonality; from the 24th on (the last week) next month's, marked as a preview
+  const preview = Number(latest.date.slice(8, 10)) >= 24 && h.next_month && h.next_month.ndx;
+  const m = preview ? h.next_month : (h.month && h.month.ndx ? h.month : h.next_month);
+  if (m && m.ndx) tile(m.name.toUpperCase() + ' SEASONALITY' + (preview ? ' <span style="color:var(--muted)">· NEXT MONTH</span>' : ''), 'var(--rain)', '', `${m.ndx.pct_up}% <span style="font-size:16px;font-weight:500;color:var(--muted)">of years up</span>`,
     `Nasdaq-100 since ${m.ndx.since}: up ${m.ndx.up} of ${m.ndx.years} years, average ${pct(m.ndx.avg_return)}. S&amp;P 500: up ${m.spx.up} of ${m.spx.years}.`);
 
   // Inputs
