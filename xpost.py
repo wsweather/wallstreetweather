@@ -372,6 +372,7 @@ def day_change(hist):
 # ---------------------------------------------------------------- post text
 # Every post looks the same (the image keeps its own wording):
 #   ⛈️ Wall Street Weather · 📅 Wed, Dec 2
+#
 #   24° Storm · extreme fear
 #
 #   ↗️ Conditions warming ↗️
@@ -389,7 +390,7 @@ def arrow(change):
 
 
 def post_text(c, reading, arrow_mark, note, when, extra=None, market=None):
-    lines = [f"{c['emoji']} Wall Street Weather · \U0001F4C5 {when}", reading, "", f"{arrow_mark} {note} {arrow_mark}"]
+    lines = [f"{c['emoji']} Wall Street Weather · \U0001F4C5 {when}", "", reading, "", f"{arrow_mark} {note} {arrow_mark}"]
     if extra:
         lines.append(extra)
     full = "\n".join(lines + ([""] + market if market else []) + ["", CASHTAGS])
