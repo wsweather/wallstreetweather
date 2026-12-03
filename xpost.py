@@ -369,11 +369,12 @@ def day_change(hist):
 
 
 # ---------------------------------------------------------------- post text
-# Every post looks the same:
-#   ⛈️ Wall Street Weather · Mon, Nov 30
+# Every post looks the same (the image keeps its own wording):
+#   ⛈️ Wall Street Weather · 📅 Wed, Dec 2
 #
-#   10° Storm · extreme fear
-#   ↗️ Storm easing
+#   24° Storm · extreme fear
+#
+#   ↗️ Conditions warming ↗️
 #
 #   $NDX
 ARROWS = {1: "\u2197\ufe0f", -1: "\u2198\ufe0f", 0: "\u27a1\ufe0f"}   # ↗️ warmer, ↘️ colder, ➡️ unchanged
@@ -384,7 +385,7 @@ def arrow(change):
 
 
 def post_text(c, reading, arrow_mark, note, when, extra=None):
-    lines = [f"{c['emoji']} Wall Street Weather · {when}", "", reading, f"{arrow_mark} {note}"]
+    lines = [f"{c['emoji']} Wall Street Weather · \U0001F4C5 {when}", "", reading, "", f"{arrow_mark} {note} {arrow_mark}"]
     if extra:
         lines.append(extra)
     return "\n".join(lines + ["", CASHTAGS])
@@ -443,7 +444,12 @@ def build_daily(latest, hist, rows):
             + section("LAST 30 SESSIONS", chart)
             + section("LAST 5 SESSIONS", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
 
-    note = f"Unchanged from {hist[-2]['date']:%A}" if dd == 0 else words
+    if dd == 0:
+        note = f"Unchanged from {hist[-2]['date']:%A}"
+    elif words.startswith("Turned"):
+        note = words
+    else:
+        note = "Conditions warming" if dd > 0 else "Conditions cooling"
     text = post_text(c, f"{s}° {c['name']} · {c['mood']}", arrow(dd), note, day_label(today["date"]))
     alt = (f"Wall Street Weather at the close on {day_label(today['date'])}: {s}° {c['name']} ({c['mood']}), "
            f"{change.replace(' · ', ', ').replace(chr(0x2212), 'minus ')}. Line chart of the last 30 sessions and tiles for the last 5.")

@@ -305,6 +305,27 @@ def load_fresh():
     return raw, stale
 
 
+# Published readings never change. Once a day's close has been published with complete data,
+# its reading is saved here and every later run uses the saved value, so the X posts, the site,
+# the almanac and the weekly and monthly averages always agree. (Yahoo's closing values can still
+# settle after the 16:45 post, and dividend adjustments move old prices a little.)
+# A new method version is the one exception: it recalculates everything once, then locks again.
+METHOD = "0.3"
+LOCKED = os.path.join(DATA_DIR, "locked.json")
+
+
+def load_locked():
+    try:
+        with open(LOCKED) as f:
+            lk = json.load(f)
+        if lk.get("method") == METHOD:
+            return lk["s"]
+        print(f"Method changed ({lk.get('method')} -> {METHOD}): every reading is recalculated and locked again.")
+    except (OSError, ValueError, KeyError):
+        print("No locked readings yet.")
+    return {}
+
+
 def main():
     raw, stale = load_fresh()
     # A missing input would recalculate the whole history back to 2003 without it.
@@ -314,6 +335,12 @@ def main():
         sys.exit(f"No data at all for {', '.join(gone)}: nothing published, the existing data is kept.")
     rawin, spx, ndx, credit_source = build_inputs(raw)
     scores, pulse = score_inputs(rawin)
+    pulse = pulse.round(1)
+    locked = load_locked()
+    for d, v in locked.items():
+        ts = pd.Timestamp(d)
+        if ts in pulse.index:
+            pulse.loc[ts] = v
 
     valid = pulse.dropna()
     if valid.empty:
@@ -341,7 +368,7 @@ def main():
         })
 
     latest = {
-        "version": "0.3",
+        "version": METHOD,
         "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "date": today.strftime("%Y-%m-%d"),
         "score": deg(score),
@@ -377,17 +404,28 @@ def main():
     }
 
     os.makedirs(DATA_DIR, exist_ok=True)
-    # Holidays and the backup run: when the reading is exactly what is already saved,
-    # keep the old update time so git sees no change and nothing is committed.
+    # When today's close was already published with complete data (the backup run, holidays),
+    # keep latest.json exactly as published: the same reading, input scores and update time.
     try:
         with open(os.path.join(DATA_DIR, "latest.json")) as f:
             old = json.load(f)
-        if {k: v for k, v in old.items() if k != "updated_utc"} == {k: v for k, v in latest.items() if k != "updated_utc"}:
+        if old["date"] == latest["date"] and not old.get("stale_inputs") and old.get("version") == METHOD:
+            latest = old
+        elif {k: v for k, v in old.items() if k != "updated_utc"} == {k: v for k, v in latest.items() if k != "updated_utc"}:
             latest["updated_utc"] = old["updated_utc"]
     except (OSError, ValueError, KeyError):
         pass
     with open(os.path.join(DATA_DIR, "latest.json"), "w") as f:
         json.dump(latest, f, indent=2)
+    # Lock every finished day up to this close, unless an input is missing its close.
+    if not stale:
+        added = {d.strftime("%Y-%m-%d"): round(float(v), 1) for d, v in valid.items()
+                 if d.strftime("%Y-%m-%d") not in locked}
+        if added:
+            locked.update(added)
+            with open(LOCKED, "w") as f:
+                json.dump({"method": METHOD, "s": dict(sorted(locked.items()))}, f, separators=(",", ":"))
+            print(f"Locked {len(added)} new reading(s), last {max(added)}.")
     hist = [{"d": d.strftime("%Y-%m-%d"), "s": round(float(v), 1), "n": round(float(ndx.loc[d]), 2)}
             for d, v in valid.items()]
     with open(os.path.join(DATA_DIR, "history.json"), "w") as f:
