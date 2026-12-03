@@ -32,6 +32,7 @@ import html
 import json
 import math
 import os
+import re
 import secrets
 import shutil
 import struct
@@ -371,10 +372,13 @@ def day_change(hist):
 # ---------------------------------------------------------------- post text
 # Every post looks the same (the image keeps its own wording):
 #   ⛈️ Wall Street Weather · 📅 Wed, Dec 2
-#
 #   24° Storm · extreme fear
 #
 #   ↗️ Conditions warming ↗️
+#
+#   📈 Nasdaq-100 +1.2%
+#   📈 S&P 500 +0.8%
+#   🌡️ VIX @ 18.4
 #
 #   $NDX
 ARROWS = {1: "\u2197\ufe0f", -1: "\u2198\ufe0f", 0: "\u27a1\ufe0f"}   # ↗️ warmer, ↘️ colder, ➡️ unchanged
@@ -384,11 +388,48 @@ def arrow(change):
     return ARROWS[(change > 0) - (change < 0)]
 
 
-def post_text(c, reading, arrow_mark, note, when, extra=None):
-    lines = [f"{c['emoji']} Wall Street Weather · \U0001F4C5 {when}", "", reading, "", f"{arrow_mark} {note} {arrow_mark}"]
+def post_text(c, reading, arrow_mark, note, when, extra=None, market=None):
+    lines = [f"{c['emoji']} Wall Street Weather · \U0001F4C5 {when}", reading, "", f"{arrow_mark} {note} {arrow_mark}"]
     if extra:
         lines.append(extra)
-    return "\n".join(lines + ["", CASHTAGS])
+    full = "\n".join(lines + ([""] + market if market else []) + ["", CASHTAGS])
+    # X's 280 limit counts emoji and some symbols as 2: if it would not fit, leave the market lines out
+    return full if x_length(full) <= 280 else "\n".join(lines + ["", CASHTAGS])
+
+
+def x_length(text):
+    """Character count the way X counts it (twitter-text): an emoji counts 2, most Latin text 1."""
+    text = re.sub("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2190-\u21FF\u2B00-\u2BFF]\ufe0f?", "EE", text)
+    return sum(1 if ord(ch) <= 4351 or 8192 <= ord(ch) <= 8205 or 8208 <= ord(ch) <= 8223 or 8242 <= ord(ch) <= 8247
+               else 2 for ch in text)
+
+
+def market_lines(rows, start, end, suffix=""):
+    """How the market closed for a period: the Nasdaq-100 and S&P 500 change from the last close
+    before `start` to the last close on or before `end`, and the VIX level at that close. Facts only."""
+    def num(r, k):
+        try:
+            return float(r[k])
+        except (KeyError, TypeError, ValueError):
+            return None
+    s, e = start.isoformat(), end.isoformat()
+    before = [r for r in rows if r["date"] < s]
+    within = [r for r in rows if s <= r["date"] <= e]
+    if not before or not within:
+        return []
+    a, b = before[-1], within[-1]
+    out = []
+    for key, name in (("ndx", "Nasdaq-100"), ("spx", "S&P 500")):
+        x, y = num(a, key), num(b, key)
+        if x and y:
+            ch = round((y / x - 1) * 100, 1)
+            sign = "+" if ch > 0 else "\u2212" if ch < 0 else ""
+            chart = "\U0001F4C8" if ch >= 0 else "\U0001F4C9"   # 📈 / 📉
+            out.append(f"{chart} {name} {sign}{abs(ch):.1f}%{suffix}")
+    v = num(b, "vix_close")
+    if v:
+        out.append(f"\U0001F321\ufe0f VIX @ {v:.1f}")
+    return out
 
 
 def compare_note(now, before, label):
@@ -450,7 +491,8 @@ def build_daily(latest, hist, rows):
         note = words
     else:
         note = "Conditions warming" if dd > 0 else "Conditions cooling"
-    text = post_text(c, f"{s}° {c['name']} · {c['mood']}", arrow(dd), note, day_label(today["date"]))
+    text = post_text(c, f"{s}° {c['name']} · {c['mood']}", arrow(dd), note, day_label(today["date"]),
+                     market=market_lines(rows, today["date"], today["date"]))
     alt = (f"Wall Street Weather at the close on {day_label(today['date'])}: {s}° {c['name']} ({c['mood']}), "
            f"{change.replace(' · ', ', ').replace(chr(0x2212), 'minus ')}. Line chart of the last 30 sessions and tiles for the last 5.")
     return page(body), text, alt
@@ -508,7 +550,8 @@ def build_weekly(latest, hist, rows, run_day):
             + section("THIS WEEK", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
 
     text = post_text(c, f"{avg}° {c['name']} · {c['mood']} (weekly average)", arrow(avg - prev if prev is not None else 0),
-                     compare_note(avg, prev, "last week"), f"Week of {month_day(wk['mon'])}")
+                     compare_note(avg, prev, "last week"), f"Week of {month_day(wk['mon'])}",
+                     market=market_lines(rows, wk["mon"], wk["mon"] + timedelta(days=6), " this week"))
     alt = (f"Wall Street Weather weekly wrap for the week of {wk['mon']:%B} {wk['mon'].day}: average {avg}° {c['name']} "
            f"({c['mood']}), {vs[0].lower() + vs[1:].replace(chr(0x2212), 'minus ')}. {stats}. Line chart of weekly averages over 13 weeks.")
     return page(body), text, alt
@@ -676,10 +719,14 @@ def log_post(entry):
                     round((now - due).total_seconds() / 60) if due else "", entry["cashtag"], entry["id"]])
 
 
-def build_monthly(hist, ym):
+def build_monthly(hist, ym, rows=()):
     import recap
     doc, p = recap.build(hist, ym)
-    text = post_text(p["c"], p["reading"], arrow(p["change"]), p["note"], p["when"], p["extra"])
+    y, m = map(int, ym.split("-"))
+    first = date(y, m, 1)
+    last = date(y + m // 12, m % 12 + 1, 1) - timedelta(days=1)
+    text = post_text(p["c"], p["reading"], arrow(p["change"]), p["note"], p["when"], p["extra"],
+                     market=market_lines(rows, first, last, f" in {first:%B}"))
     alt = (f"Wall Street Weather monthly wrap for {p['when']}: {p['reading']}. {p['note']}. {p['alt']} "
            "Calendar of every trading day and a day-by-day bar chart.")
     return doc, text, alt
@@ -760,7 +807,7 @@ def main():
     if kind == "weekly":
         doc, text, alt = build_weekly(latest, hist, rows, max(run_day, data_day))
     elif kind == "monthly":
-        doc, text, alt = build_monthly(hist, key)
+        doc, text, alt = build_monthly(hist, key, rows)
     else:
         doc, text, alt = build_daily(latest, hist, rows)
     png = render(doc, f"post-{kind}")

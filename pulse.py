@@ -434,6 +434,7 @@ def main():
     table.insert(0, "pulse", pulse.round(1))
     table["spx"] = spx.round(2)
     table["ndx"] = ndx.round(2)
+    table["vix_close"] = raw["vix"].reindex(table.index).round(2)   # VIX level, for the market lines in the X posts
     table.dropna(subset=["pulse"]).to_csv(os.path.join(DATA_DIR, "history.csv"), index_label="date")
 
     print(f"\nWall Street Weather {latest['date']}: {latest['score']} ({latest['rating']}) {latest['turn']}")
