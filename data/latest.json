@@ -1,8 +1,8 @@
 {
   "version": "0.3",
-  "updated_utc": "2026-12-02T21:46Z",
+  "updated_utc": "2026-12-03T01:50Z",
   "date": "2026-12-02",
-  "score": 24,
+  "score": 23,
   "rating": "Extreme fear",
   "previous_close": 20,
   "week_ago": 3,
@@ -11,7 +11,12 @@
   "high_30d": 27,
   "turn": "Turning up from extreme fear",
   "credit_source": "HYG vs IEI",
-  "stale_inputs": [],
+  "stale_inputs": [
+    "SPY",
+    "IEF",
+    "HYG",
+    "IEI"
+  ],
   "inputs": [
     {
       "key": "mom_spx",
@@ -50,7 +55,7 @@
       "name": "Junk bonds vs Treasuries",
       "description": "Are investors still buying risky bonds?",
       "weight": 1.0,
-      "score": 13,
+      "score": 10,
       "rating": "Extreme fear"
     },
     {
@@ -58,7 +63,7 @@
       "name": "Stocks vs bonds",
       "description": "20-day stock return minus Treasury return",
       "weight": 1.0,
-      "score": 20,
+      "score": 19,
       "rating": "Extreme fear"
     },
     {
@@ -66,7 +71,7 @@
       "name": "Equal weight vs mega caps",
       "description": "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score",
       "weight": 0.0,
-      "score": 98,
+      "score": 97,
       "rating": "Extreme greed"
     }
   ],
