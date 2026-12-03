@@ -126,7 +126,7 @@ def build(hist, ym):
         share = " · ".join(f"{counts[x['name']]} {x['name']}" for x in COND if counts[x['name']]) + " days"
     lo = min(days, key=lambda p: p["s"]); hi = max(days, key=lambda p: p["s"])
     place = f"Low {deg(lo['s'])}° on {lo['date']:%b} {lo['date'].day} · High {deg(hi['s'])}° on {hi['date']:%b} {hi['date'].day}"
-    ndx_line = f"Nasdaq-100 {'+' if ndx >= 0 else '−'}{abs(ndx):.1f}%" if ndx is not None else ""
+    ndx_line = f"Nasdaq-100 {'+' if ndx >= 0 else '−'}{abs(ndx):.2f}%" if ndx is not None else ""
     header = ('<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">'
               + title_block(f"{MONTHS[m - 1]} {y} in weather") + wrap_badge("MONTHLY WRAP") + "</div>")
     hero = (f'<div style="display: flex; align-items: center; gap: 32px">{icon(c["name"], 200, True)}'

@@ -377,9 +377,9 @@ def day_change(hist):
 #
 #   ↗️ Conditions warming ↗️
 #
-#   📈 Nasdaq-100 +1.2%
-#   📈 S&P 500 +0.8%
-#   🌡️ VIX @ 18.4
+#   📈 Nasdaq-100 +1.21%
+#   📈 S&P 500 +0.84%
+#   🌡️ VIX @ 18.42
 #
 #   $NDX
 ARROWS = {1: "\u2197\ufe0f", -1: "\u2198\ufe0f", 0: "\u27a1\ufe0f"}   # ↗️ warmer, ↘️ colder, ➡️ unchanged
@@ -423,13 +423,13 @@ def market_lines(rows, start, end, suffix=""):
     for key, name in (("ndx", "Nasdaq-100"), ("spx", "S&P 500")):
         x, y = num(a, key), num(b, key)
         if x and y:
-            ch = round((y / x - 1) * 100, 1)
+            ch = round((y / x - 1) * 100, 2)
             sign = "+" if ch > 0 else "\u2212" if ch < 0 else ""
             chart = "\U0001F4C8" if ch >= 0 else "\U0001F4C9"   # 📈 / 📉
-            out.append(f"{chart} {name} {sign}{abs(ch):.1f}%{suffix}")
+            out.append(f"{chart} {name} {sign}{abs(ch):.2f}%{suffix}")
     v = num(b, "vix_close")
     if v:
-        out.append(f"\U0001F321\ufe0f VIX @ {v:.1f}")
+        out.append(f"\U0001F321\ufe0f VIX @ {v:.2f}")
     return out
 
 
