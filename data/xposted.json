@@ -1,21 +1,21 @@
 {
   "last": {
-    "for": "2026-12-03",
-    "date": "2026-12-03",
+    "for": "2026-12-04",
+    "date": "2026-12-04",
     "kind": "daily",
-    "id": "2128606818243113147",
-    "cashtag": "$DIA",
-    "posted_utc": "2026-12-03T21:46Z",
-    "text": "⛈️ Wall Street Weather · 📅 Thu, Dec 3\n24° Storm · extreme fear\n\n➡️ Unchanged from Wednesday ➡️\n\n📈 Nasdaq-100 +0.9%\n📈 S&P 500 +0.1%\n🌡️ VIX @ 18.5\n\n$DIA"
+    "id": "2128969214786506810",
+    "cashtag": "$IWM",
+    "posted_utc": "2026-12-04T21:46Z",
+    "text": "⛈️ Wall Street Weather · 📅 Fri, Dec 4\n\n16° Storm · extreme fear\n\n↘️ Conditions cooling ↘️\n\n📉 Nasdaq-100 −2.59%\n📉 S&P 500 −1.47%\n🌡️ VIX @ 21.67\n\n$IWM"
   },
   "daily": {
-    "for": "2026-12-03",
-    "date": "2026-12-03",
+    "for": "2026-12-04",
+    "date": "2026-12-04",
     "kind": "daily",
-    "id": "2128606818243113147",
-    "cashtag": "$DIA",
-    "posted_utc": "2026-12-03T21:46Z",
-    "text": "⛈️ Wall Street Weather · 📅 Thu, Dec 3\n24° Storm · extreme fear\n\n➡️ Unchanged from Wednesday ➡️\n\n📈 Nasdaq-100 +0.9%\n📈 S&P 500 +0.1%\n🌡️ VIX @ 18.5\n\n$DIA"
+    "id": "2128969214786506810",
+    "cashtag": "$IWM",
+    "posted_utc": "2026-12-04T21:46Z",
+    "text": "⛈️ Wall Street Weather · 📅 Fri, Dec 4\n\n16° Storm · extreme fear\n\n↘️ Conditions cooling ↘️\n\n📉 Nasdaq-100 −2.59%\n📉 S&P 500 −1.47%\n🌡️ VIX @ 21.67\n\n$IWM"
   },
   "monthly": {
     "for": "2026-11",
