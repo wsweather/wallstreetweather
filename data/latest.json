@@ -1,12 +1,12 @@
 {
   "version": "0.3",
-  "updated_utc": "2026-12-03T21:46Z",
-  "date": "2026-12-03",
-  "score": 24,
+  "updated_utc": "2026-12-04T21:46Z",
+  "date": "2026-12-04",
+  "score": 16,
   "rating": "Extreme fear",
   "previous_close": 24,
-  "week_ago": 2,
-  "month_ago": 8,
+  "week_ago": 6,
+  "month_ago": 23,
   "low_30d": 1,
   "high_30d": 27,
   "turn": "",
@@ -18,7 +18,7 @@
       "name": "S&P 500 momentum",
       "description": "S&P 500 vs its 125-day average",
       "weight": 1.0,
-      "score": 10,
+      "score": 6,
       "rating": "Extreme fear"
     },
     {
@@ -26,7 +26,7 @@
       "name": "Nasdaq-100 momentum",
       "description": "Nasdaq-100 vs its 125-day average",
       "weight": 1.5,
-      "score": 7,
+      "score": 4,
       "rating": "Extreme fear"
     },
     {
@@ -34,23 +34,23 @@
       "name": "Volatility (VIX)",
       "description": "VIX vs its 50-day average",
       "weight": 1.0,
-      "score": 59,
-      "rating": "Greed"
+      "score": 24,
+      "rating": "Extreme fear"
     },
     {
       "key": "term",
       "name": "VIX term structure",
       "description": "30-day vs 3-month volatility; inverted = panic",
       "weight": 2.0,
-      "score": 34,
-      "rating": "Fear"
+      "score": 17,
+      "rating": "Extreme fear"
     },
     {
       "key": "credit",
       "name": "Junk bonds vs Treasuries",
       "description": "Are investors still buying risky bonds?",
       "weight": 1.0,
-      "score": 16,
+      "score": 10,
       "rating": "Extreme fear"
     },
     {
@@ -58,27 +58,27 @@
       "name": "Stocks vs bonds",
       "description": "20-day stock return minus Treasury return",
       "weight": 1.0,
-      "score": 15,
-      "rating": "Extreme fear"
+      "score": 38,
+      "rating": "Fear"
     },
     {
       "key": "breadth",
       "name": "Equal weight vs mega caps",
       "description": "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score",
       "weight": 0.0,
-      "score": 97,
+      "score": 100,
       "rating": "Extreme greed"
     }
   ],
   "markets": {
-    "spx": 7405.98,
-    "ndx": 27610.99
+    "spx": 7297.07,
+    "ndx": 26895.39
   },
   "history": {
     "year_ago": {
-      "date": "2025-12-03",
-      "score": 64,
-      "ndx_3m_return": -3.8
+      "date": "2025-12-04",
+      "score": 65,
+      "ndx_3m_return": -2.4
     },
     "after_under_10": {
       "threshold": 10,
