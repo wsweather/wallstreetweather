@@ -286,9 +286,11 @@ async function load() {
   const cn = document.getElementById('cond'); cn.textContent = c.name; cn.style.color = textCol(c);
   document.getElementById('mood').textContent = c.mood;
   document.getElementById('explain').textContent = c.text;
-  const turnText = { 'Turning up from extreme fear': 'Storm passing', 'Turning down from extreme greed': 'Heat breaking' }[latest.turn];
-  if (turnText) document.getElementById('turn').appendChild(el('span', { style: 'display:inline-flex;border-radius:6px;overflow:hidden;font-weight:600', title: 'Turn signal: fires when the reading climbs at least 10° off a Storm low (or drops 10° off a Heat high) within 10 sessions' },
-    `<span style="background:#5C4A12;color:var(--sun);font-size:11px;letter-spacing:1.5px;padding:4px 9px;display:flex;align-items:center">SIGNAL</span><span style="background:var(--sun);color:#0B111C;font-size:13px;padding:4px 10px">${turnText}</span>`));
+  // Streak: trading days in a row in the current condition (replaced the turn signal, Dec 2026)
+  let streak = 0;
+  for (let i = hist.length - 1; i >= 0 && condOf(hist[i].s).name === c.name; i--) streak++;
+  document.getElementById('turn').appendChild(el('span', { style: 'display:inline-flex;border-radius:6px;overflow:hidden;font-weight:600', title: 'Trading days in a row in the current condition' },
+    `<span style="background:#1F2A3B;color:var(--soft);font-size:11px;letter-spacing:1.5px;padding:4px 9px;display:flex;align-items:center">STREAK</span><span style="background:#2A3548;color:var(--text);font-size:13px;padding:4px 10px">Day ${streak} in ${c.name}</span>`));
   drawGauge(s);
   document.getElementById('gauge').setAttribute('aria-label', `Gauge at ${s} degrees, ${c.name}`);
 
@@ -370,7 +372,7 @@ async function load() {
   if (hist.length > 1) {
     const nowV = Math.round(hist[hist.length - 1].s), prevV = Math.round(hist[hist.length - 2].s), dd = nowV - prevV;
     const cN = condOf(nowV), cP = condOf(prevV);
-    const WORDS = { Storm: ['Storm easing', 'Storm building'], Rain: ['Rain easing', 'Rain getting heavier'], Clear: ['Warming', 'Cooling'], Sunshine: ['Sunshine strengthening', 'Sunshine fading'], Heat: ['Heat rising', 'Heat easing'] };
+    const WORDS = Object.fromEntries(COND.map(x => [x.name, ['Conditions warming', 'Conditions cooling']]));   // plain description, never a forecast
     let txt, col;
     if (dd === 0) { txt = 'Unchanged'; col = 'var(--soft)'; }
     else if (cN.name !== cP.name) { txt = `Turned to ${cN.name} from ${cP.name}`; col = cN.color; }
@@ -382,8 +384,7 @@ async function load() {
     const now = hist[hist.length - 1].s, then = hist[hist.length - 6].s, d = Math.round(now - then);
     let msg, col;
     if (Math.abs(d) < 3) { msg = 'Steady conditions'; col = 'var(--soft)'; }
-    else if (now < 50) { msg = d > 0 ? 'Skies clearing' : 'Storm building'; col = d > 0 ? 'var(--sun)' : 'var(--storm)'; }
-    else { msg = d > 0 ? 'Heating up' : 'Cooling down'; col = d > 0 ? 'var(--heat)' : 'var(--clear)'; }
+    else { msg = d > 0 ? 'Conditions warming' : 'Conditions cooling'; col = d > 0 ? 'var(--sun)' : 'var(--rain)'; }   // what happened, never what comes next
     const t = document.getElementById('trend');
     t.textContent = `${msg} · ${d >= 0 ? '+' : ''}${d}° in 5 sessions`; t.style.color = col;
   }

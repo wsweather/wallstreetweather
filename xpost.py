@@ -64,13 +64,9 @@ COND = [
     {"name": "Sunshine", "max": 75, "hex": "#F5C342", "mood": "greed", "emoji": "☀️"},
     {"name": "Heat", "max": 100, "hex": "#F0642E", "mood": "extreme greed", "emoji": "\U0001f525"},
 ]
-WORDS = {  # [warmer, cooler], as on the site
-    "Storm": ["Storm easing", "Storm building"],
-    "Rain": ["Rain easing", "Rain getting heavier"],
-    "Clear": ["Warming", "Cooling"],
-    "Sunshine": ["Sunshine strengthening", "Sunshine fading"],
-    "Heat": ["Heat rising", "Heat easing"],
-}
+# [warmer, cooler], as on the site. Plain description only: words like "Storm easing" or
+# "Storm passing" read as a forecast, which WSW never makes.
+WORDS = {name: ["Conditions warming", "Conditions cooling"] for name in ("Storm", "Rain", "Clear", "Sunshine", "Heat")}
 # "What moved it": phrase when the input's score went up (warmer) / down (cooler)
 MOVES = {
     "mom_spx": ("S&P 500 trend firming", "S&P 500 trend slipping"),
@@ -451,14 +447,23 @@ def compare_note(now, before, label):
     return f"{'Warmer' if now > before else 'Colder'} than {label}"
 
 
-# Turn signal from pulse.py, shown as a two-part "SIGNAL | Storm passing" tag (same as the site)
-TURN_TEXT = {"Turning up from extreme fear": "Storm passing", "Turning down from extreme greed": "Heat breaking"}
+# The streak tag: how many trading days in a row the weather has been in its current condition.
+# (It replaced the "SIGNAL | Storm passing" turn signal in Dec 2026: since 2003 that signal told
+# nothing beyond being in Storm, and "passing" read as a forecast.)
+def streak(hist):
+    name, n = cond_of(hist[-1]["s"])["name"], 0
+    for p in reversed(hist):
+        if cond_of(p["s"])["name"] != name:
+            break
+        n += 1
+    return name, n
 
 
-def signal_tag(label):
+def streak_tag(hist):
+    name, n = streak(hist)
     return ('<div style="display: flex"><span style="display: flex; border-radius: 8px; overflow: hidden; font-weight: 600">'
-            '<span style="background: #5C4A12; color: #F5C342; padding: 7px 14px; font-size: 17px; letter-spacing: 2.5px; display: flex; align-items: center">SIGNAL</span>'
-            f'<span style="background: #F5C342; color: #0B111C; padding: 6px 16px; font-size: 22px">{html.escape(label)}</span></span></div>')
+            '<span style="background: #1F2A3B; color: #C9D0DB; padding: 7px 14px; font-size: 17px; letter-spacing: 2.5px; display: flex; align-items: center">STREAK</span>'
+            f'<span style="background: #2A3548; color: #E8ECF2; padding: 6px 16px; font-size: 22px">Day {n} in {html.escape(name)}</span></span></div>')
 
 
 def build_daily(latest, hist, rows):
@@ -468,9 +473,7 @@ def build_daily(latest, hist, rows):
     dd, words, col = day_change(hist)
     change = "Unchanged vs last close" if dd == 0 else f"{signed(dd)}° vs last close · {words}"
     lines = f'<span style="font-size: 26px; color: {col}; font-weight: 600">{html.escape(change)}</span>'
-    turn = TURN_TEXT.get(latest.get("turn") or "")
-    if turn:
-        lines += signal_tag(turn)
+    lines += streak_tag(hist)
 
     moves = what_moved(latest, rows)
     if moves:
