@@ -294,31 +294,33 @@ async function load() {
   drawGauge(s);
   document.getElementById('gauge').setAttribute('aria-label', `Gauge at ${s} degrees, ${c.name}`);
 
-  // Context boxes: plain data, the same every day, never a forecast
+  // Context boxes, left to right: yesterday, a week ago, the past 30 sessions, all history.
+  // Every box is the same three rows: title, reading, subtitle. Plain data, never a forecast.
   const cmp = document.getElementById('compare');
   const R = v => Math.round(v);
-  const box = (label, body) => cmp.appendChild(el('div', { className: 'tile' }, `<span class="muted">${label}</span>${body}`));
-  const reading = v => { const vc = condOf(v); return `<div style="display:flex;align-items:center;gap:8px">${icon(vc.name, 22, false)}<span style="font-size:18px;font-weight:600">${R(v)}°</span><span style="font-size:13px;color:var(--soft)">${vc.name}</span></div>`; };
-  // Left to right: yesterday, a week ago, the past 30 sessions, all history (all plain data, never a forecast)
-  const sub = (txt, col) => `<span style="font-size:12px;color:${col || 'var(--muted)'}">${txt}</span>`;
-  if (latest.previous_close != null) box('Previous close', reading(latest.previous_close));
+  const signedDeg = d => d === 0 ? 'Unchanged' : `${d > 0 ? '+' : '−'}${Math.abs(d)}°`;
+  const tone = d => d > 0 ? 'var(--sun)' : d < 0 ? 'var(--rain)' : 'var(--muted)';
+  const box = (title, ic, value, label, subtitle, subCol) => cmp.appendChild(el('div', { className: 'tile' },
+    `<span class="muted">${title}</span>
+     <div style="display:flex;align-items:center;gap:8px;min-height:24px;white-space:nowrap">${ic ? icon(ic, 22, false) : ''}<span style="font-size:18px;font-weight:600">${value}</span>${label ? `<span style="font-size:13px;color:var(--soft)">${label}</span>` : ''}</div>
+     <span style="font-size:12px;white-space:nowrap;color:${subCol || 'var(--muted)'}">${subtitle}</span>`));
+  if (latest.previous_close != null) {
+    const pc = latest.previous_close, d = s - R(pc);
+    box('Previous close', condOf(pc).name, `${R(pc)}°`, condOf(pc).name, `${signedDeg(d)} to today`, tone(d));
+  }
   if (hist.length > 5) {
-    const then = hist[hist.length - 6], d5 = s - R(then.s);
-    box('1 week ago', reading(then.s) + sub(d5 === 0 ? 'Unchanged in 5 sessions' : `${d5 > 0 ? '+' : '−'}${Math.abs(d5)}° in 5 sessions`,
-      d5 > 0 ? 'var(--sun)' : d5 < 0 ? 'var(--rain)' : 'var(--muted)'));
+    const then = hist[hist.length - 6], d = s - R(then.s);
+    box('1 week ago', condOf(then.s).name, `${R(then.s)}°`, condOf(then.s).name, `${signedDeg(d)} in 5 sessions`, tone(d));
   }
   {
     const last30 = hist.slice(-30), lo = last30.reduce((a, p) => R(p.s) < R(a.s) ? p : a), hi = last30.reduce((a, p) => R(p.s) > R(a.s) ? p : a);
     const md = p => fmtDate(p.d, { year: undefined });
-    box('30-session range', `<div style="display:flex;align-items:center;gap:8px">${icon(condOf(lo.s).name, 22, false)}<span style="font-size:18px;font-weight:600;white-space:nowrap">${R(lo.s)}° – ${R(hi.s)}°</span></div>`
-      + sub(`${md(lo)} – ${md(hi)}`));
+    box('30 sessions', condOf(lo.s).name, `${R(lo.s)}° – ${R(hi.s)}°`, '', `${md(lo)} – ${md(hi)}`);
   }
   {
     const all = hist.map(p => R(p.s)), since = hist[0].d.slice(0, 4);
     const warmer = R(all.filter(v => v > s).length / all.length * 100), colder = R(all.filter(v => v < s).length / all.length * 100);
-    const [txt, tag] = s < 50 ? [`Colder than ${warmer}% of days`, `Bottom ${100 - warmer}% of all sessions`]
-                              : [`Warmer than ${colder}% of days`, `Top ${100 - colder}% of all sessions`];
-    box(`Since ${since}`, `<div style="font-size:16px;font-weight:600;line-height:1.35">${txt}</div>` + sub(tag));
+    box(`Since ${since}`, '', `${s < 50 ? warmer : colder}%`, s < 50 ? 'were warmer' : 'were colder', `of ${all.length.toLocaleString('en-US')} trading days`);
   }
 
   // Last 30 sessions
