@@ -64,9 +64,8 @@ COND = [
     {"name": "Sunshine", "max": 75, "hex": "#F5C342", "mood": "greed", "emoji": "☀️"},
     {"name": "Heat", "max": 100, "hex": "#F0642E", "mood": "extreme greed", "emoji": "\U0001f525"},
 ]
-# [warmer, cooler], as on the site. Plain description only: words like "Storm easing" or
-# "Storm passing" read as a forecast, which WSW never makes.
-WORDS = {name: ["Conditions warming", "Conditions cooling"] for name in ("Storm", "Rain", "Clear", "Sunshine", "Heat")}
+# No direction words ("Storm easing", "Conditions warming"...): they read as where things are heading.
+# WSW states the measured change only, and names a condition change when one happened.
 # "What moved it": phrase when the input's score went up (warmer) / down (cooler)
 MOVES = {
     "mom_spx": ("S&P 500 trend firming", "S&P 500 trend slipping"),
@@ -362,7 +361,7 @@ def day_change(hist):
         return dd, "Unchanged", SOFT
     if cn["name"] != cp["name"]:
         return dd, f"Turned to {cn['name']} from {cp['name']}", cn["hex"]
-    return dd, WORDS[cn["name"]][0 if dd > 0 else 1], UP if dd > 0 else DOWN
+    return dd, "", UP if dd > 0 else DOWN
 
 
 # ---------------------------------------------------------------- post text
@@ -471,7 +470,7 @@ def build_daily(latest, hist, rows):
     s = deg(today["s"])
     c = cond_of(s)
     dd, words, col = day_change(hist)
-    change = "Unchanged vs last close" if dd == 0 else f"{signed(dd)}° vs last close · {words}"
+    change = "Unchanged vs last close" if dd == 0 else f"{signed(dd)}° vs last close" + (f" · {words}" if words else "")
     lines = f'<span style="font-size: 26px; color: {col}; font-weight: 600">{html.escape(change)}</span>'
     lines += streak_tag(hist)
 
@@ -500,7 +499,7 @@ def build_daily(latest, hist, rows):
     elif words.startswith("Turned"):
         note = words
     else:
-        note = "Conditions warming" if dd > 0 else "Conditions cooling"
+        note = f"{'Up' if dd > 0 else 'Down'} {abs(dd)}° from {hist[-2]['date']:%A}"
     text = post_text(c, f"{s}° {c['name']} | {c['mood'].capitalize()}", arrow(dd), note, day_label(today["date"]),
                      market=market_lines(rows, today["date"], today["date"]))
     alt = (f"Wall Street Weather at the close on {day_label(today['date'])}: {s}° {c['name']} ({c['mood']}), "
