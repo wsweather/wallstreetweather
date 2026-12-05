@@ -394,8 +394,13 @@ def post_text(c, reading, arrow_mark, note, when, extra=None, market=None):
     if extra:
         lines.append(extra)
     full = "\n".join(lines + ([""] + market if market else []) + ["", CASHTAGS])
-    # X's 280 limit counts emoji and some symbols as 2: if it would not fit, leave the market lines out
-    return full if x_length(full) <= 280 else "\n".join(lines + ["", CASHTAGS])
+    # X shows 9 lines on phones before "more", and its 280 limit counts emoji as 2.
+    # If a post would not fit, leave the market lines out.
+    fits = lambda t: x_length(t) <= 280 and t.count("\n") + 1 <= MAX_LINES
+    return full if fits(full) else "\n".join(lines + ["", CASHTAGS])
+
+
+MAX_LINES = 9   # what X shows on phones before cutting a post off with "more"
 
 
 def x_length(text):
@@ -733,7 +738,8 @@ def build_monthly(hist, ym, rows=()):
     y, m = map(int, ym.split("-"))
     first = date(y, m, 1)
     last = date(y + m // 12, m % 12 + 1, 1) - timedelta(days=1)
-    text = post_text(p["c"], p["reading"], arrow(p["change"]), p["note"], p["when"], p["extra"],
+    # p["extra"] ("All 20 trading days were Storm") stays in the image only: the text keeps to 9 lines
+    text = post_text(p["c"], p["reading"], arrow(p["change"]), p["note"], p["when"], None,
                      market=market_lines(rows, first, last))
     alt = (f"Wall Street Weather monthly wrap for {p['when']}: {p['reading']}. {p['note']}. {p['alt']} "
            "Calendar of every trading day and a day-by-day bar chart.")
