@@ -306,12 +306,11 @@ async function load() {
      <span style="font-size:12px;white-space:nowrap;color:${subCol || 'var(--muted)'}">${subtitle}</span>`));
   if (latest.previous_close != null) {
     const pc = latest.previous_close, d = s - R(pc);
-    // The change is already shown under today's reading, so the condition name is the subtitle here.
+    // Just the reading: the change is already shown under today's reading, and the icon names the condition.
     const pcn = condOf(pc).name;
     cmp.appendChild(el('div', { className: 'tile' },
       `<span class="muted">Previous close</span>
-       <div style="display:flex;align-items:center;gap:10px;white-space:nowrap">${icon(pcn, 34, false)}<span style="font-size:28px;font-weight:600;line-height:1">${R(pc)}°</span></div>
-       <span style="font-size:12px;white-space:nowrap;color:var(--muted)">${pcn}</span>`));
+       <div style="display:flex;align-items:center;gap:10px;flex:1;white-space:nowrap" title="${pcn}">${icon(pcn, 34, true)}<span style="font-size:28px;font-weight:600;line-height:1">${R(pc)}°</span></div>`));
   }
   if (hist.length > 5) {
     const then = hist[hist.length - 6], d = s - R(then.s);
