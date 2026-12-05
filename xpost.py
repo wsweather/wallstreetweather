@@ -334,7 +334,7 @@ html,body{{margin:0;width:1080px;height:1080px;overflow:hidden;background:#0B111
 </div></body></html>"""
 
 
-def hero(value, lines):
+def hero(value, lines, label=None):
     c = cond_of(value)
     return (f'<div style="display: flex; align-items: center; gap: 36px">{icon(c["name"], 240, True)}'
             '<div style="display: flex; flex-direction: column; gap: 10px">'
@@ -342,7 +342,7 @@ def hero(value, lines):
             f'<span class="sg" style="font-size: 160px; font-weight: 700; line-height: 0.85">{deg(value)}°</span>'
             '<div style="display: flex; flex-direction: column; gap: 6px">'
             f'<span class="sg" style="font-size: 58px; font-weight: 700; line-height: 1; color: {c["hex"]}">{c["name"].upper()}</span>'
-            f'<span class="sg" style="font-size: 26px; font-weight: 600; letter-spacing: 3px; color: #C9D0DB">{c["mood"].upper()}</span>'
+            f'<span class="sg" style="font-size: 26px; font-weight: 600; letter-spacing: 3px; color: #C9D0DB">{(label or c["mood"]).upper()}</span>'
             f'</div></div>{lines}</div></div>')
 
 
@@ -388,7 +388,9 @@ def arrow(change):
 
 
 def post_text(c, reading, arrow_mark, note, when, extra=None, market=None):
-    lines = [f"Wall Street Weather - {when}", "", f"{c['emoji']} {reading}", "", f"{arrow_mark} {note}"]
+    lines = [f"Wall Street Weather - {when}", "", f"{c['emoji']} {reading}"]
+    if note:
+        lines += ["", f"{arrow_mark} {note}"]
     if extra:
         lines.append(extra)
     full = "\n".join(lines + ([""] + market if market else []) + ["", CASHTAGS])
@@ -545,28 +547,18 @@ def build_weekly(latest, hist, rows, run_day):
             tiles += closed_tile(d)
     header = ('<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">'
               + title_block(f"Week of {month_day(wk['mon'])} · Mon–Fri") + wrap_badge("WEEKLY WRAP") + "</div>")
-    body = (header + hero(avg, lines)
+    body = (header + hero(avg, lines, "weekly average")
             + section("WEEKLY AVERAGE · LAST 13 WEEKS", chart, "; border-top: 1px solid #263041; padding-top: 16px")
             + section("THIS WEEK", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
 
-    # The post text tells the week as last Friday's close -> this week's last close, the same stretch
-    # as the NDX / SPX change (the image keeps the weekly average for now).
-    before = [p for p in hist if p["date"] < wk["mon"]]
-    end = deg(days[-1]["s"])
-    ce = cond_of(end)
-    if before:
-        start = deg(before[-1]["s"])
-        cs, dw = cond_of(start), end - start
-        if cs["name"] != ce["name"]:
-            wnote = f"Turned to {ce['name']} from {cs['name']}"
-        elif dw == 0:
-            wnote = "Unchanged on the week"
-        else:
-            wnote = f"{'Up' if dw > 0 else 'Down'} {abs(dw)}° on the week"
-        reading = f"{start}° \u2192 {end}° {ce['name']} | {ce['mood'].capitalize()}"
-    else:
-        dw, wnote, reading = 0, "First week on record", f"{end}° {ce['name']} | {ce['mood'].capitalize()}"
-    text = post_text(ce, reading, arrow(dw), wnote, f"Week of {month_day(wk['mon'])}",
+    # Post text: the week from its first close to its last (the tiles in the image), then the weekly
+    # average (the image's big number). The NDX / SPX line is the usual Friday-to-Friday weekly change.
+    first, last = days[0], days[-1]
+    ce = cond_of(last["s"])
+    span = (f"{deg(last['s'])}°" if len(days) == 1 else
+            f"{first['date']:%a} {deg(first['s'])}° \u2192 {last['date']:%a} {deg(last['s'])}°")
+    reading = f"{span} {ce['name']} | {ce['mood'].capitalize()}\n\U0001F4CA Weekly average {avg}°"
+    text = post_text(ce, reading, None, None, f"Week of {month_day(wk['mon'])}",
                      market=market_lines(rows, wk["mon"], wk["mon"] + timedelta(days=6)))
     alt = (f"Wall Street Weather weekly wrap for the week of {wk['mon']:%B} {wk['mon'].day}: average {avg}° {c['name']} "
            f"({c['mood']}), {vs[0].lower() + vs[1:].replace(chr(0x2212), 'minus ')}. {stats}. Line chart of weekly averages over 13 weeks.")
