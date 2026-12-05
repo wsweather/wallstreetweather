@@ -371,17 +371,15 @@ def day_change(hist):
 
 # ---------------------------------------------------------------- post text
 # Every post looks the same (the image keeps its own wording):
-#   ⛈️ Wall Street Weather · 📅 Wed, Dec 2
+#   Wall Street Weather - Thu, Dec 3
 #
-#   24° Storm · extreme fear
+#   ⛈️ 24° Storm | Extreme fear
 #
-#   ↗️ Conditions warming ↗️
+#   ➡️ Unchanged from Wednesday
 #
-#   📈 Nasdaq-100 +1.21%
-#   📈 S&P 500 +0.84%
-#   🌡️ VIX @ 18.42
+#   📈 NDX +0.89% | SPX +0.06%
 #
-#   $NDX
+#   $IWM
 ARROWS = {1: "\u2197\ufe0f", -1: "\u2198\ufe0f", 0: "\u27a1\ufe0f"}   # ↗️ warmer, ↘️ colder, ➡️ unchanged
 
 
@@ -390,7 +388,7 @@ def arrow(change):
 
 
 def post_text(c, reading, arrow_mark, note, when, extra=None, market=None):
-    lines = [f"{c['emoji']} Wall Street Weather · \U0001F4C5 {when}", "", reading, "", f"{arrow_mark} {note} {arrow_mark}"]
+    lines = [f"Wall Street Weather - {when}", "", f"{c['emoji']} {reading}", "", f"{arrow_mark} {note}"]
     if extra:
         lines.append(extra)
     full = "\n".join(lines + ([""] + market if market else []) + ["", CASHTAGS])
@@ -405,9 +403,10 @@ def x_length(text):
                else 2 for ch in text)
 
 
-def market_lines(rows, start, end, suffix=""):
-    """How the market closed for a period: the Nasdaq-100 and S&P 500 change from the last close
-    before `start` to the last close on or before `end`, and the VIX level at that close. Facts only."""
+def market_lines(rows, start, end):
+    """How the market closed for a period, on one line: the Nasdaq-100 (NDX) and S&P 500 (SPX) change
+    from the last close before `start` to the last close on or before `end`. Facts only.
+    📈/📉 follows the Nasdaq-100. (VIX was left out on purpose: its level alone says little.)"""
     def num(r, k):
         try:
             return float(r[k])
@@ -419,18 +418,18 @@ def market_lines(rows, start, end, suffix=""):
     if not before or not within:
         return []
     a, b = before[-1], within[-1]
-    out = []
-    for key, name in (("ndx", "Nasdaq-100"), ("spx", "S&P 500")):
+    parts, chart = [], None
+    for key, name in (("ndx", "NDX"), ("spx", "SPX")):
         x, y = num(a, key), num(b, key)
         if x and y:
             ch = round((y / x - 1) * 100, 2)
             sign = "+" if ch > 0 else "\u2212" if ch < 0 else ""
-            chart = "\U0001F4C8" if ch >= 0 else "\U0001F4C9"   # 📈 / 📉
-            out.append(f"{chart} {name} {sign}{abs(ch):.2f}%{suffix}")
-    v = num(b, "vix_close")
-    if v:
-        out.append(f"\U0001F321\ufe0f VIX @ {v:.2f}")
-    return out
+            parts.append(f"{name} {sign}{abs(ch):.2f}%")
+            if chart is None:
+                chart = "\U0001F4C8" if ch >= 0 else "\U0001F4C9"   # 📈 / 📉
+    if not parts:
+        return []
+    return [(chart + " " if chart else "") + " | ".join(parts)]
 
 
 def compare_note(now, before, label):
@@ -492,7 +491,7 @@ def build_daily(latest, hist, rows):
         note = words
     else:
         note = "Conditions warming" if dd > 0 else "Conditions cooling"
-    text = post_text(c, f"{s}° {c['name']} · {c['mood']}", arrow(dd), note, day_label(today["date"]),
+    text = post_text(c, f"{s}° {c['name']} | {c['mood'].capitalize()}", arrow(dd), note, day_label(today["date"]),
                      market=market_lines(rows, today["date"], today["date"]))
     alt = (f"Wall Street Weather at the close on {day_label(today['date'])}: {s}° {c['name']} ({c['mood']}), "
            f"{change.replace(' · ', ', ').replace(chr(0x2212), 'minus ')}. Line chart of the last 30 sessions and tiles for the last 5.")
@@ -550,9 +549,25 @@ def build_weekly(latest, hist, rows, run_day):
             + section("WEEKLY AVERAGE · LAST 13 WEEKS", chart, "; border-top: 1px solid #263041; padding-top: 16px")
             + section("THIS WEEK", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
 
-    text = post_text(c, f"{avg}° {c['name']} · {c['mood']} (weekly average)", arrow(avg - prev if prev is not None else 0),
-                     compare_note(avg, prev, "last week"), f"Week of {month_day(wk['mon'])}",
-                     market=market_lines(rows, wk["mon"], wk["mon"] + timedelta(days=6), " this week"))
+    # The post text tells the week as last Friday's close -> this week's last close, the same stretch
+    # as the NDX / SPX change (the image keeps the weekly average for now).
+    before = [p for p in hist if p["date"] < wk["mon"]]
+    end = deg(days[-1]["s"])
+    ce = cond_of(end)
+    if before:
+        start = deg(before[-1]["s"])
+        cs, dw = cond_of(start), end - start
+        if cs["name"] != ce["name"]:
+            wnote = f"Turned to {ce['name']} from {cs['name']}"
+        elif dw == 0:
+            wnote = "Unchanged on the week"
+        else:
+            wnote = f"{'Up' if dw > 0 else 'Down'} {abs(dw)}° on the week"
+        reading = f"{start}° \u2192 {end}° {ce['name']} | {ce['mood'].capitalize()}"
+    else:
+        dw, wnote, reading = 0, "First week on record", f"{end}° {ce['name']} | {ce['mood'].capitalize()}"
+    text = post_text(ce, reading, arrow(dw), wnote, f"Week of {month_day(wk['mon'])}",
+                     market=market_lines(rows, wk["mon"], wk["mon"] + timedelta(days=6)))
     alt = (f"Wall Street Weather weekly wrap for the week of {wk['mon']:%B} {wk['mon'].day}: average {avg}° {c['name']} "
            f"({c['mood']}), {vs[0].lower() + vs[1:].replace(chr(0x2212), 'minus ')}. {stats}. Line chart of weekly averages over 13 weeks.")
     return page(body), text, alt
@@ -727,7 +742,7 @@ def build_monthly(hist, ym, rows=()):
     first = date(y, m, 1)
     last = date(y + m // 12, m % 12 + 1, 1) - timedelta(days=1)
     text = post_text(p["c"], p["reading"], arrow(p["change"]), p["note"], p["when"], p["extra"],
-                     market=market_lines(rows, first, last, f" in {first:%B}"))
+                     market=market_lines(rows, first, last))
     alt = (f"Wall Street Weather monthly wrap for {p['when']}: {p['reading']}. {p['note']}. {p['alt']} "
            "Calendar of every trading day and a day-by-day bar chart.")
     return doc, text, alt

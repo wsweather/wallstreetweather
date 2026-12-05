@@ -148,7 +148,7 @@ def build(hist, ym):
     now, before = deg(avg), (deg(prev_avg) if prev_avg is not None else None)
     parts = {
         "c": c,
-        "reading": f"{now}° {c['name']} · {c['mood']} (monthly average)",
+        "reading": f"{now}° {c['name']} | {c['mood'].capitalize()} (monthly average)",
         "change": (now - before) if before is not None else 0,
         "note": xpost.compare_note(now, before, MONTHS[(m - 2) % 12]),
         "extra": f"All {n} trading days were {c['name']}" if main == n else share,
