@@ -563,7 +563,7 @@ def build_weekly(latest, hist, rows, run_day):
 
     last13 = weeks[-13:]
     chart = line_chart([w["avg"] for w in last13], month_day(last13[0]["mon"]),
-                       month_day(wk["mon"]), 250, True, "w")
+                       month_day(wk["mon"]), 250, True, "w", names=True)
     by_date = {p["date"]: p for p in days}
     last_day = days[-1]["date"]
     tiles = ""
