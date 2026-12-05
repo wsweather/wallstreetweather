@@ -329,7 +329,9 @@ html,body{{margin:0;width:1080px;height:1080px;overflow:hidden;background:#0B111
 </div></body></html>"""
 
 
-def hero(value, lines, label=None):
+def hero(value, lines, label=None, under=""):
+    """Big icon, number, condition and mood. `under` sits right below the mood (the daily change line),
+    `lines` below the number row."""
     c = cond_of(value)
     return (f'<div style="display: flex; align-items: center; gap: 36px">{icon(c["name"], 240, True)}'
             '<div style="display: flex; flex-direction: column; gap: 10px">'
@@ -338,7 +340,7 @@ def hero(value, lines, label=None):
             '<div style="display: flex; flex-direction: column; gap: 6px">'
             f'<span class="sg" style="font-size: 58px; font-weight: 700; line-height: 1; color: {c["hex"]}">{c["name"].upper()}</span>'
             f'<span class="sg" style="font-size: 26px; font-weight: 600; letter-spacing: 3px; color: #C9D0DB">{(label or c["mood"]).upper()}</span>'
-            f'</div></div>{lines}</div></div>')
+            f'{under}</div></div>{lines}</div></div>')
 
 
 def title_block(sub):
@@ -471,8 +473,8 @@ def build_daily(latest, hist, rows):
     c = cond_of(s)
     dd, words, col = day_change(hist)
     change = "Unchanged vs last close" if dd == 0 else f"{signed(dd)}° vs last close" + (f" · {words}" if words else "")
-    lines = f'<span style="font-size: 26px; color: {col}; font-weight: 600">{html.escape(change)}</span>'
-    lines += streak_tag(hist)
+    under = f'<span style="font-size: 26px; color: {col}; font-weight: 600">{html.escape(change)}</span>'
+    lines = f'<div style="display: flex; margin-top: 14px">{streak_tag(hist)}</div>'
 
     moves = what_moved(latest, rows)
     if moves:
@@ -490,7 +492,7 @@ def build_daily(latest, hist, rows):
     last5 = hist[-5:]
     tiles = "".join(tile(p["date"], p["s"], i == len(last5) - 1) for i, p in enumerate(last5))
     body = (title_block(f"Market conditions at the close · {day_label(today['date'])}")
-            + hero(s, lines) + moved_row
+            + hero(s, lines, under=under) + moved_row
             + section("LAST 30 SESSIONS", chart)
             + section("LAST 5 SESSIONS", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
 
