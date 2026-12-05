@@ -306,7 +306,7 @@ async function load() {
      <span style="font-size:12px;white-space:nowrap;color:${subCol || 'var(--muted)'}">${subtitle}</span>`));
   if (latest.previous_close != null) {
     const pc = latest.previous_close, d = s - R(pc);
-    box('Previous close', condOf(pc).name, `${R(pc)}°`, condOf(pc).name, `${signedDeg(d)} to today`, tone(d));
+    box('Previous close', condOf(pc).name, `${R(pc)}°`, condOf(pc).name, d === 0 ? 'Same as today' : `${Math.abs(d)}° ${d > 0 ? 'warmer' : 'colder'} today`, tone(d));
   }
   if (hist.length > 5) {
     const then = hist[hist.length - 6], d = s - R(then.s);
