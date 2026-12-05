@@ -318,9 +318,13 @@ async function load() {
     box('30 sessions', condOf(lo.s).name, `${R(lo.s)}° – ${R(hi.s)}°`, '', `${md(lo)} – ${md(hi)}`);
   }
   {
+    // Where today sits in all history: the share of days at least this cold (or this warm)
     const all = hist.map(p => R(p.s)), since = hist[0].d.slice(0, 4);
-    const warmer = R(all.filter(v => v > s).length / all.length * 100), colder = R(all.filter(v => v < s).length / all.length * 100);
-    box(`Since ${since}`, '', `${s < 50 ? warmer : colder}%`, s < 50 ? 'were warmer' : 'were colder', `of ${all.length.toLocaleString('en-US')} trading days`);
+    const cold = s < 50, share = R(all.filter(v => cold ? v <= s : v >= s).length / all.length * 100);
+    cmp.appendChild(el('div', { className: 'tile' },
+      `<span class="muted">Since ${since}</span>
+       <div style="display:flex;align-items:center;min-height:24px;white-space:nowrap"><span style="font-size:18px;font-weight:600;color:var(--text)">${cold ? 'Coldest' : 'Warmest'} ${share}%</span></div>
+       <span style="font-size:12px;white-space:nowrap;color:var(--muted)">of ${all.length.toLocaleString('en-US')} trading days</span>`));
   }
 
   // Last 30 sessions
