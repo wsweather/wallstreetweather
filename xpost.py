@@ -67,13 +67,16 @@ COND = [
 # No direction words ("Storm easing", "Conditions warming"...): they read as where things are heading.
 # WSW states the measured change only, and names a condition change when one happened.
 # "What moved it": phrase when the input's score went up (warmer) / down (cooler)
+# "What moved it": the signal's plain name and whether the metric itself rises when the reading
+# warms. The arrow shows which way the metric moved; its color shows the effect on the reading
+# (yellow = warmer, blue = colder). Facts only: no "panic building", no "trend firming".
 MOVES = {
-    "mom_spx": ("S&P 500 trend firming", "S&P 500 trend slipping"),
-    "mom_ndx": ("Nasdaq trend firming", "Nasdaq trend slipping"),
-    "vix": ("Volatility cooling", "Volatility rising"),
-    "term": ("Short-term panic easing", "Short-term panic building"),
-    "credit": ("Junk bonds firming", "Junk bonds slipping"),
-    "safe_haven": ("Stocks gaining on bonds", "Bonds gaining on stocks"),
+    "mom_spx": ("S&P 500 vs trend", True),        # S&P 500 vs its 125-day average
+    "mom_ndx": ("Nasdaq-100 vs trend", True),     # Nasdaq-100 vs its 125-day average
+    "vix": ("Volatility", False),                 # VIX vs its 50-day average: higher = colder
+    "term": ("VIX vs 3-month VIX", False),        # VIX term structure: higher = colder
+    "credit": ("Junk bonds vs Treasuries", True), # HYG vs IEI
+    "safe_haven": ("Stocks vs bonds", True),      # 20-day stock return minus Treasury return
 }
 UP, DOWN, SOFT, MUTED, TEXT = "#F5C342", "#4F86C6", "#C9D0DB", "#9AA3B2", "#E8ECF2"
 
@@ -198,7 +201,8 @@ def what_moved(latest, rows):
             continue
         moves.append((abs(d) * i["weight"] / total_w, i["key"], d))
     moves.sort(reverse=True)
-    return [(MOVES[k][0 if d > 0 else 1], d > 0) for _, k, d in moves[:2]]
+    # (label, metric went up, reading got warmer)
+    return [(MOVES[k][0], (d > 0) == MOVES[k][1], d > 0) for _, k, d in moves[:2]]
 
 
 def weekly_averages(hist):
@@ -247,18 +251,33 @@ def icon(name, size, label=None):
             f'stroke-linejoin="round" {a11y}>{b}</svg>')
 
 
-def line_chart(values, first_label, last_label, height, dots, uid):
+def line_chart(values, first_label, last_label, height, dots, uid, guides=None, names=False):
     """Smooth line, each segment a gradient between the weather colors of its ends."""
-    W, L, R, top = 936, 44, 924, 12
+    W, L, top = 936, 44, 12
+    R = 836 if names else 924   # room for the weather names on the right
     base = height - 28
     n = len(values)
     xs = [L + (R - L) * i / max(1, n - 1) for i in range(n)]
     ys = [top + (base - top) * (1 - max(0, min(100, v)) / 100) for v in values]
     g = ""
-    for v, dash in ((0, ""), (50, ' stroke-dasharray="5 5"'), (100, ' stroke-dasharray="5 5"')):
+    # 0° / 50° / 100° lines, plus any `guides`. With names=True there are lines at 0/25/50/75/100°,
+    # degrees on the left and the weather names in their own colors on the right, each at its band's middle.
+    if names:
+        rows = [(v, "" if v == 0 else ' stroke-dasharray="5 5"', f"{v}°") for v in (0, 25, 50, 75, 100)]
+        lo = 0
+        for c in COND:   # each name sits at the middle of its own band (Storm 0-24 -> 12°, Rain 25-44 -> 34.5°...)
+            v, cname, lo = (lo + c["max"]) / 2, c["name"], c["max"] + 1
+            y = top + (base - top) * (1 - v / 100)
+            g += (f'<text x="{R + 12}" y="{y + 6:.1f}" font-size="17" font-family="Inter, sans-serif" '
+                  f'fill="{c["hex"]}">{cname}</text>')
+    else:
+        rows = [(0, "", "0°"), (50, ' stroke-dasharray="5 5"', "50°"), (100, ' stroke-dasharray="5 5"', "100°"),
+                *((v, ' stroke-dasharray="2 6" opacity="0.7"', n) for v, n in (guides or ()))]
+    for v, dash, name in rows:
         y = top + (base - top) * (1 - v / 100)
-        g += (f'<line x1="{L}" x2="{R}" y1="{y:.1f}" y2="{y:.1f}" stroke="#263041" stroke-width="1.5"{dash}/>'
-              f'<text x="36" y="{y + 6:.1f}" text-anchor="end" font-size="17" font-family="Inter, sans-serif" fill="#9AA3B2">{v}°</text>')
+        g += (f'<line x1="{L}" x2="{R}" y1="{y:.1f}" y2="{y:.1f}" stroke="#263041" stroke-width="1.5"{dash} stroke-linecap="round"/>'
+              f'<text x="{L - 8}" y="{y + 6:.1f}" text-anchor="end" font-size="17" font-family="Inter, sans-serif" '
+              f'fill="{next((c["hex"] for c in COND if c["name"] == name), "#9AA3B2")}">{name}</text>')
     defs, segs, curve = "", "", []
     for i in range(n - 1):
         p0, p3 = max(0, i - 1), min(n - 1, i + 2)
@@ -473,12 +492,14 @@ def build_daily(latest, hist, rows):
     c = cond_of(s)
     dd, words, col = day_change(hist)
     change = "Unchanged vs last close" if dd == 0 else f"{signed(dd)}° vs last close" + (f" · {words}" if words else "")
-    under = f'<span style="font-size: 26px; color: {col}; font-weight: 600">{html.escape(change)}</span>'
-    lines = f'<div style="display: flex; margin-top: 14px">{streak_tag(hist)}</div>'
+    name, days_in = streak(hist)
+    tail = "" if words.startswith("Turned") else f'<span style="color: {SOFT}"> · Day {days_in} in {html.escape(name)}</span>'
+    under = f'<span style="font-size: 26px; color: {col}; font-weight: 600; white-space: nowrap">{html.escape(change)}{tail}</span>'
+    lines = ""
 
     moves = what_moved(latest, rows)
     if moves:
-        parts = [f'{html.escape(t)} <span style="color: {UP if up else DOWN}">{"↑" if up else "↓"}</span>' for t, up in moves]
+        parts = [f'{html.escape(t)} <span style="color: {UP if warmer else DOWN}">{"↑" if up else "↓"}</span>' for t, up, warmer in moves]
         moved = " · ".join(parts)
     else:
         moved = "Little change in the signals"
@@ -488,7 +509,7 @@ def build_daily(latest, hist, rows):
 
     last30 = hist[-30:]
     chart = line_chart([p["s"] for p in last30], month_day(last30[0]["date"]),
-                       month_day(today["date"]), 190, False, "d")
+                       month_day(today["date"]), 190, False, "d", names=True)
     last5 = hist[-5:]
     tiles = "".join(tile(p["date"], p["s"], i == len(last5) - 1) for i, p in enumerate(last5))
     body = (title_block(f"Market conditions at the close · {day_label(today['date'])}")
