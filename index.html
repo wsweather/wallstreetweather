@@ -294,12 +294,24 @@ async function load() {
   drawGauge(s);
   document.getElementById('gauge').setAttribute('aria-label', `Gauge at ${s} degrees, ${c.name}`);
 
+  // Context boxes: plain data, the same every day, never a forecast
   const cmp = document.getElementById('compare');
-  [['Previous close', latest.previous_close], ['1 week ago', latest.week_ago], ['1 month ago', latest.month_ago], ['30-session low', latest.low_30d]].forEach(([l, v]) => {
-    if (v == null) return;
-    const vc = condOf(v);
-    cmp.appendChild(el('div', { className: 'tile' }, `<span class="muted">${l}</span><div style="display:flex;align-items:center;gap:8px">${icon(vc.name, 22, false)}<span style="font-size:18px;font-weight:600">${v}°</span><span style="font-size:13px;color:var(--soft)">${vc.name}</span></div>`));
-  });
+  const R = v => Math.round(v);
+  const box = (label, body) => cmp.appendChild(el('div', { className: 'tile' }, `<span class="muted">${label}</span>${body}`));
+  const reading = v => { const vc = condOf(v); return `<div style="display:flex;align-items:center;gap:8px">${icon(vc.name, 22, false)}<span style="font-size:18px;font-weight:600">${R(v)}°</span><span style="font-size:13px;color:var(--soft)">${vc.name}</span></div>`; };
+  {
+    const last30 = hist.slice(-30), lo = last30.reduce((a, p) => R(p.s) < R(a.s) ? p : a), hi = last30.reduce((a, p) => R(p.s) > R(a.s) ? p : a);
+    const when = p => `<span style="font-size:12px;color:var(--muted)">${fmtDate(p.d, { year: undefined })}</span>`;
+    box('30-session low', reading(lo.s) + when(lo));
+    box('30-session high', reading(hi.s) + when(hi));
+  }
+  {
+    const all = hist.map(p => R(p.s)), since = hist[0].d.slice(0, 4);
+    const warmer = all.filter(v => v > s).length / all.length * 100, colder = all.filter(v => v < s).length / all.length * 100;
+    const txt = s < 50 ? `Colder than ${R(warmer)}% of days` : `Warmer than ${R(colder)}% of days`;
+    box(`Since ${since}`, `<div style="font-size:16px;font-weight:600;line-height:1.35">${txt}</div>`);
+  }
+  if (latest.previous_close != null) box('Previous close', reading(latest.previous_close));
 
   // Last 30 sessions
   const bars = document.getElementById('bars'), tip = document.getElementById('tip'), chart = document.getElementById('chart');
