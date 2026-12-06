@@ -570,7 +570,7 @@ def build_weekly(latest, hist, rows, run_day):
     for k in range(5):
         d = wk["mon"] + timedelta(days=k)
         if d in by_date:
-            tiles += tile(d, by_date[d]["s"], d == last_day)
+            tiles += tile(d, by_date[d]["s"], False)   # no highlight: the wrap is about the whole week
         elif d > max(run_day, last_day) and is_trading_day(d):
             continue   # not reached
         else:
