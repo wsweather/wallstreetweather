@@ -1,12 +1,12 @@
 {
   "version": "0.3",
-  "updated_utc": "2026-12-04T21:46Z",
-  "date": "2026-12-04",
-  "score": 16,
+  "updated_utc": "2026-12-07T21:46Z",
+  "date": "2026-12-07",
+  "score": 10,
   "rating": "Extreme fear",
-  "previous_close": 24,
-  "week_ago": 6,
-  "month_ago": 23,
+  "previous_close": 16,
+  "week_ago": 10,
+  "month_ago": 2,
   "low_30d": 1,
   "high_30d": 27,
   "turn": "",
@@ -18,7 +18,7 @@
       "name": "S&P 500 momentum",
       "description": "S&P 500 vs its 125-day average",
       "weight": 1.0,
-      "score": 6,
+      "score": 4,
       "rating": "Extreme fear"
     },
     {
@@ -26,7 +26,7 @@
       "name": "Nasdaq-100 momentum",
       "description": "Nasdaq-100 vs its 125-day average",
       "weight": 1.5,
-      "score": 4,
+      "score": 2,
       "rating": "Extreme fear"
     },
     {
@@ -34,7 +34,7 @@
       "name": "Volatility (VIX)",
       "description": "VIX vs its 50-day average",
       "weight": 1.0,
-      "score": 24,
+      "score": 16,
       "rating": "Extreme fear"
     },
     {
@@ -42,7 +42,7 @@
       "name": "VIX term structure",
       "description": "30-day vs 3-month volatility; inverted = panic",
       "weight": 2.0,
-      "score": 17,
+      "score": 12,
       "rating": "Extreme fear"
     },
     {
@@ -50,7 +50,7 @@
       "name": "Junk bonds vs Treasuries",
       "description": "Are investors still buying risky bonds?",
       "weight": 1.0,
-      "score": 10,
+      "score": 7,
       "rating": "Extreme fear"
     },
     {
@@ -58,27 +58,27 @@
       "name": "Stocks vs bonds",
       "description": "20-day stock return minus Treasury return",
       "weight": 1.0,
-      "score": 38,
-      "rating": "Fear"
+      "score": 22,
+      "rating": "Extreme fear"
     },
     {
       "key": "breadth",
       "name": "Equal weight vs mega caps",
       "description": "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score",
       "weight": 0.0,
-      "score": 100,
+      "score": 99,
       "rating": "Extreme greed"
     }
   ],
   "markets": {
-    "spx": 7297.07,
-    "ndx": 26895.39
+    "spx": 7222.54,
+    "ndx": 26454.18
   },
   "history": {
     "year_ago": {
-      "date": "2025-12-04",
-      "score": 65,
-      "ndx_3m_return": -2.4
+      "date": "2025-12-05",
+      "score": 71,
+      "ndx_3m_return": -2.9
     },
     "after_under_10": {
       "threshold": 10,
