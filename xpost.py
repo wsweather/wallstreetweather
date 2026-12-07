@@ -253,30 +253,31 @@ def icon(name, size, label=None):
 
 def line_chart(values, first_label, last_label, height, dots, uid, guides=None, names=False):
     """Smooth line, each segment a gradient between the weather colors of its ends."""
-    W, L, top = 936, 44, 12
-    R = 836 if names else 924   # room for the weather names on the right
+    W, R, top = 936, 924, 12
+    L = 64 if names else 44   # room for the color strip between the degree labels and the chart
     base = height - 28
     n = len(values)
     xs = [L + (R - L) * i / max(1, n - 1) for i in range(n)]
     ys = [top + (base - top) * (1 - max(0, min(100, v)) / 100) for v in values]
     g = ""
     # 0° / 50° / 100° lines, plus any `guides`. With names=True there are lines at 0/25/50/75/100°,
-    # degrees on the left and the weather names in their own colors on the right, each at its band's middle.
+    # degrees on the left and a thin color strip showing where each weather zone sits.
     if names:
         rows = [(v, "" if v == 0 else ' stroke-dasharray="5 5"', f"{v}°") for v in (0, 25, 50, 75, 100)]
+        # a thin strip on the left in the five weather colors, split at the real borders (25°, 45°, 56°, 76°)
         lo = 0
-        for c in COND:   # each name sits at the middle of its own band (Storm 0-24 -> 12°, Rain 25-44 -> 34.5°...)
-            v, cname, lo = (lo + c["max"]) / 2, c["name"], c["max"] + 1
-            y = top + (base - top) * (1 - v / 100)
-            g += (f'<text x="{R + 12}" y="{y + 6:.1f}" font-size="17" font-family="Inter, sans-serif" '
-                  f'fill="{c["hex"]}">{cname}</text>')
+        for c in COND:
+            hi = min(100, c["max"] + 1)
+            y1, y2 = top + (base - top) * (1 - hi / 100), top + (base - top) * (1 - lo / 100)
+            g += f'<rect x="46" y="{y1 + 1:.1f}" width="6" height="{max(1, y2 - y1 - 2):.1f}" rx="3" fill="{c["hex"]}"/>'
+            lo = hi
     else:
         rows = [(0, "", "0°"), (50, ' stroke-dasharray="5 5"', "50°"), (100, ' stroke-dasharray="5 5"', "100°"),
                 *((v, ' stroke-dasharray="2 6" opacity="0.7"', n) for v, n in (guides or ()))]
     for v, dash, name in rows:
         y = top + (base - top) * (1 - v / 100)
         g += (f'<line x1="{L}" x2="{R}" y1="{y:.1f}" y2="{y:.1f}" stroke="#263041" stroke-width="1.5"{dash} stroke-linecap="round"/>'
-              f'<text x="{L - 8}" y="{y + 6:.1f}" text-anchor="end" font-size="17" font-family="Inter, sans-serif" '
+              f'<text x="{38 if names else L - 8}" y="{y + 6:.1f}" text-anchor="end" font-size="17" font-family="Inter, sans-serif" '
               f'fill="{next((c["hex"] for c in COND if c["name"] == name), "#9AA3B2")}">{name}</text>')
     defs, segs, curve = "", "", []
     for i in range(n - 1):
