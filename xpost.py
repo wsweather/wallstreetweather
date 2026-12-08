@@ -523,7 +523,7 @@ def build_daily(latest, hist, rows):
 
     moved = " · ".join(market_arrows(rows)) or "No market data"
     moved_row = ('<div style="display: flex; align-items: baseline; gap: 18px; border-top: 1px solid #263041; border-bottom: 1px solid #263041; padding: 16px 0">'
-                 '<span style="font-size: 18px; color: #9AA3B2; letter-spacing: 1px; white-space: nowrap">WHAT MOVED IT</span>'
+                 '<span style="font-size: 18px; color: #9AA3B2; letter-spacing: 1px; white-space: nowrap">SESSION CLOSE</span>'
                  f'<span id="moved" style="font-size: 25px; color: #E8ECF2; white-space: nowrap">{moved}</span></div>')
 
     last30 = hist[-30:]
