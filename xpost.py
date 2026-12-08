@@ -487,6 +487,27 @@ def streak_tag(hist):
             f'<span style="background: #2A3548; color: #E8ECF2; padding: 6px 16px; font-size: 22px">Day {n} in {html.escape(name)}</span></span></div>')
 
 
+def market_arrows(rows):
+    """The main drivers, plainly: the Nasdaq-100 and S&P 500 change from the previous close,
+    then which way VIX and bonds (IEF, Treasury prices) closed. One color for every arrow."""
+    if len(rows) < 2:
+        return []
+    now, prev = rows[-1], rows[-2]
+    out = []
+    for key, name in (("ndx", "NDX"), ("spx", "SPX"), ("vix_close", "VIX"), ("ief_close", "Bonds")):
+        try:
+            a, b = float(now[key]), float(prev[key])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if key in ("ndx", "spx"):
+            ch = round((a / b - 1) * 100, 2)
+            out.append(f"{name} {'+' if ch > 0 else chr(0x2212) if ch < 0 else ''}{abs(ch):.2f}%")
+        else:
+            mark = "\u2192" if abs(a / b - 1) < 0.0005 else ("\u2191" if a > b else "\u2193")   # flat under 0.05%
+            out.append(f'{name} <span style="color: {SOFT}">{mark}</span>')
+    return out
+
+
 def build_daily(latest, hist, rows):
     today = hist[-1]
     s = deg(today["s"])
@@ -500,12 +521,7 @@ def build_daily(latest, hist, rows):
     streak_note = (f'<span style="font-size: 26px; font-weight: 600; color: {SOFT}; white-space: nowrap">'
                    f'Day {days_in} in {html.escape(name)}</span>')
 
-    moves = what_moved(latest, rows)
-    if moves:
-        parts = [f'{html.escape(t)} <span style="color: {UP if warmer else DOWN}">{"↑" if up else "↓"}</span>' for t, up, warmer in moves]
-        moved = " · ".join(parts)
-    else:
-        moved = "Little change in the signals"
+    moved = " · ".join(market_arrows(rows)) or "No market data"
     moved_row = ('<div style="display: flex; align-items: baseline; gap: 18px; border-top: 1px solid #263041; border-bottom: 1px solid #263041; padding: 16px 0">'
                  '<span style="font-size: 18px; color: #9AA3B2; letter-spacing: 1px; white-space: nowrap">WHAT MOVED IT</span>'
                  f'<span id="moved" style="font-size: 25px; color: #E8ECF2; white-space: nowrap">{moved}</span></div>')
