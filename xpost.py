@@ -492,11 +492,13 @@ def build_daily(latest, hist, rows):
     s = deg(today["s"])
     c = cond_of(s)
     dd, words, col = day_change(hist)
-    change = "Unchanged vs last close" if dd == 0 else f"{signed(dd)}° vs last close" + (f" · {words}" if words else "")
-    name, days_in = streak(hist)
-    tail = "" if words.startswith("Turned") else f'<span style="color: {SOFT}"> · Day {days_in} in {html.escape(name)}</span>'
-    under = f'<span style="font-size: 26px; color: {col}; font-weight: 600; white-space: nowrap">{html.escape(change)}{tail}</span>'
+    change = "Unchanged from last session" if dd == 0 else f"{signed(dd)}° from last session" + (f" · {words}" if words else "")
+    under = f'<span style="font-size: 26px; color: {col}; font-weight: 600; white-space: nowrap">{html.escape(change)}</span>'
     lines = ""
+    # the streak sits top right, beside the title (where the wraps have their badge)
+    name, days_in = streak(hist)
+    streak_note = (f'<span style="font-size: 26px; font-weight: 600; color: {SOFT}; white-space: nowrap">'
+                   f'Day {days_in} in {html.escape(name)}</span>')
 
     moves = what_moved(latest, rows)
     if moves:
@@ -513,7 +515,9 @@ def build_daily(latest, hist, rows):
                        month_day(today["date"]), 190, False, "d", names=True)
     last5 = hist[-5:]
     tiles = "".join(tile(p["date"], p["s"], i == len(last5) - 1) for i, p in enumerate(last5))
-    body = (title_block(f"Market conditions at the close · {day_label(today['date'])}")
+    header = ('<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">'
+              + title_block(f"Market conditions at the close · {day_label(today['date'])}") + streak_note + "</div>")
+    body = (header
             + hero(s, lines, under=under) + moved_row
             + section("LAST 30 SESSIONS", chart)
             + section("LAST 5 SESSIONS", f'<div style="display: flex; gap: 14px">{tiles}</div>', "; gap: 8px"))
