@@ -1,21 +1,21 @@
 {
   "last": {
-    "for": "2026-12-08",
-    "date": "2026-12-08",
+    "for": "2026-12-09",
+    "date": "2026-12-09",
     "kind": "daily",
-    "id": "2130418740017734076",
-    "cashtag": "$VIX",
-    "posted_utc": "2026-12-08T21:46Z",
-    "text": "Wall Street Weather - Tue, Dec 8\n\n⛈️ 12° Storm | Extreme fear\n\n↗️ Up 2° from Monday\n\n📈 NDX +0.90% | SPX +0.48%\n\n$VIX"
+    "id": "2130781139564634566",
+    "cashtag": "$QQQ",
+    "posted_utc": "2026-12-09T21:46Z",
+    "text": "Wall Street Weather - Wed, Dec 9\n\n⛈️ 15° Storm | Extreme fear\n\n↗️ Up 3° from Tuesday\n\n📈 NDX +0.60% | SPX +0.01%\n\n$QQQ"
   },
   "daily": {
-    "for": "2026-12-08",
-    "date": "2026-12-08",
+    "for": "2026-12-09",
+    "date": "2026-12-09",
     "kind": "daily",
-    "id": "2130418740017734076",
-    "cashtag": "$VIX",
-    "posted_utc": "2026-12-08T21:46Z",
-    "text": "Wall Street Weather - Tue, Dec 8\n\n⛈️ 12° Storm | Extreme fear\n\n↗️ Up 2° from Monday\n\n📈 NDX +0.90% | SPX +0.48%\n\n$VIX"
+    "id": "2130781139564634566",
+    "cashtag": "$QQQ",
+    "posted_utc": "2026-12-09T21:46Z",
+    "text": "Wall Street Weather - Wed, Dec 9\n\n⛈️ 15° Storm | Extreme fear\n\n↗️ Up 3° from Tuesday\n\n📈 NDX +0.60% | SPX +0.01%\n\n$QQQ"
   },
   "monthly": {
     "for": "2026-11",
