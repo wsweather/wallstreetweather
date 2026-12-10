@@ -1,21 +1,21 @@
 {
   "last": {
-    "for": "2026-12-09",
-    "date": "2026-12-09",
+    "for": "2026-12-10",
+    "date": "2026-12-10",
     "kind": "daily",
-    "id": "2130781139564634566",
-    "cashtag": "$QQQ",
-    "posted_utc": "2026-12-09T21:46Z",
-    "text": "Wall Street Weather - Wed, Dec 9\n\n⛈️ 15° Storm | Extreme fear\n\n↗️ Up 3° from Tuesday\n\n📈 NDX +0.60% | SPX +0.01%\n\n$QQQ"
+    "id": "2131143552730042491",
+    "cashtag": "$DIA",
+    "posted_utc": "2026-12-10T21:46Z",
+    "text": "Wall Street Weather - Thu, Dec 10\n\n⛈️ 4° Storm | Extreme fear\n\n↘️ Down 11° from Wednesday\n\n📉 NDX −3.25% | SPX −2.91%\n\n$DIA"
   },
   "daily": {
-    "for": "2026-12-09",
-    "date": "2026-12-09",
+    "for": "2026-12-10",
+    "date": "2026-12-10",
     "kind": "daily",
-    "id": "2130781139564634566",
-    "cashtag": "$QQQ",
-    "posted_utc": "2026-12-09T21:46Z",
-    "text": "Wall Street Weather - Wed, Dec 9\n\n⛈️ 15° Storm | Extreme fear\n\n↗️ Up 3° from Tuesday\n\n📈 NDX +0.60% | SPX +0.01%\n\n$QQQ"
+    "id": "2131143552730042491",
+    "cashtag": "$DIA",
+    "posted_utc": "2026-12-10T21:46Z",
+    "text": "Wall Street Weather - Thu, Dec 10\n\n⛈️ 4° Storm | Extreme fear\n\n↘️ Down 11° from Wednesday\n\n📉 NDX −3.25% | SPX −2.91%\n\n$DIA"
   },
   "monthly": {
     "for": "2026-11",
