@@ -1,21 +1,21 @@
 {
   "last": {
-    "for": "2026-12-07",
-    "date": "2026-12-11",
-    "kind": "weekly",
-    "id": "2131751196020932801",
-    "cashtag": "$NDX",
-    "posted_utc": "2026-12-12T14:01Z",
-    "text": "Wall Street Weather - Week of Dec 7\n\n⛈️ Mon 10° → Fri 9° Storm | Extreme fear\n📊 Weekly average 10°\n\n📉 NDX −2.17% | SPX −3.16%\n\n$NDX"
+    "for": "2026-12-14",
+    "date": "2026-12-14",
+    "kind": "daily",
+    "id": "2132593132772720917",
+    "cashtag": "$SPY",
+    "posted_utc": "2026-12-14T21:46Z",
+    "text": "Wall Street Weather - Mon, Dec 14\n\n⛈️ 6° Storm | Extreme fear\n\n↘️ Down 3° from Friday\n\n📉 NDX −1.37% | SPX −1.15%\n\n$SPY"
   },
   "daily": {
-    "for": "2026-12-11",
-    "date": "2026-12-11",
+    "for": "2026-12-14",
+    "date": "2026-12-14",
     "kind": "daily",
-    "id": "2131505891434279224",
-    "cashtag": "$IWM",
-    "posted_utc": "2026-12-11T21:46Z",
-    "text": "Wall Street Weather - Fri, Dec 11\n\n⛈️ 9° Storm | Extreme fear\n\n↗️ Up 5° from Thursday\n\n📈 NDX +1.28% | SPX +0.28%\n\n$IWM"
+    "id": "2132593132772720917",
+    "cashtag": "$SPY",
+    "posted_utc": "2026-12-14T21:46Z",
+    "text": "Wall Street Weather - Mon, Dec 14\n\n⛈️ 6° Storm | Extreme fear\n\n↘️ Down 3° from Friday\n\n📉 NDX −1.37% | SPX −1.15%\n\n$SPY"
   },
   "monthly": {
     "for": "2026-11",
