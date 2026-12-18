@@ -1,14 +1,14 @@
 {
   "version": "0.3",
-  "updated_utc": "2026-12-17T21:46Z",
-  "date": "2026-12-17",
-  "score": 21,
-  "rating": "Extreme fear",
-  "previous_close": 9,
-  "week_ago": 4,
-  "month_ago": 4,
+  "updated_utc": "2026-12-18T21:46Z",
+  "date": "2026-12-18",
+  "score": 42,
+  "rating": "Fear",
+  "previous_close": 21,
+  "week_ago": 9,
+  "month_ago": 5,
   "low_30d": 1,
-  "high_30d": 24,
+  "high_30d": 42,
   "turn": "Turning up from extreme fear",
   "credit_source": "HYG vs IEI",
   "stale_inputs": [],
@@ -18,7 +18,7 @@
       "name": "S&P 500 momentum",
       "description": "S&P 500 vs its 125-day average",
       "weight": 1.0,
-      "score": 5,
+      "score": 9,
       "rating": "Extreme fear"
     },
     {
@@ -26,7 +26,7 @@
       "name": "Nasdaq-100 momentum",
       "description": "Nasdaq-100 vs its 125-day average",
       "weight": 1.5,
-      "score": 8,
+      "score": 11,
       "rating": "Extreme fear"
     },
     {
@@ -34,16 +34,16 @@
       "name": "Volatility (VIX)",
       "description": "VIX vs its 50-day average",
       "weight": 1.0,
-      "score": 54,
-      "rating": "Neutral"
+      "score": 88,
+      "rating": "Extreme greed"
     },
     {
       "key": "term",
       "name": "VIX term structure",
       "description": "30-day vs 3-month volatility; inverted = panic",
       "weight": 2.0,
-      "score": 28,
-      "rating": "Fear"
+      "score": 68,
+      "rating": "Greed"
     },
     {
       "key": "credit",
@@ -58,27 +58,27 @@
       "name": "Stocks vs bonds",
       "description": "20-day stock return minus Treasury return",
       "weight": 1.0,
-      "score": 15,
-      "rating": "Extreme fear"
+      "score": 48,
+      "rating": "Neutral"
     },
     {
       "key": "breadth",
       "name": "Equal weight vs mega caps",
       "description": "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score",
       "weight": 0.0,
-      "score": 79,
+      "score": 78,
       "rating": "Extreme greed"
     }
   ],
   "markets": {
-    "spx": 7196.6,
-    "ndx": 27406.29
+    "spx": 7301.33,
+    "ndx": 27826.76
   },
   "history": {
     "year_ago": {
-      "date": "2025-12-17",
-      "score": 40,
-      "ndx_3m_return": -3.0
+      "date": "2025-12-18",
+      "score": 47,
+      "ndx_3m_return": -3.3
     },
     "after_under_10": {
       "threshold": 10,
