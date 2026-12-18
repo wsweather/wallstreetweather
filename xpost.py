@@ -353,7 +353,8 @@ def hero(value, lines, label=None, under=""):
     """Big icon, number, condition and mood. `under` sits right below the mood (the daily change line),
     `lines` below the number row."""
     c = cond_of(value)
-    return (f'<div style="display: flex; align-items: center; gap: 36px">{icon(c["name"], 240, True)}'
+    # the icon never shrinks, however long the text beside it gets
+    return (f'<div style="display: flex; align-items: center; gap: 36px"><div style="flex-shrink: 0; display: flex">{icon(c["name"], 240, True)}</div>'
             '<div style="display: flex; flex-direction: column; gap: 10px">'
             '<div style="display: flex; align-items: center; gap: 22px">'
             f'<span class="sg" style="font-size: 160px; font-weight: 700; line-height: 0.85">{deg(value)}°</span>'
@@ -514,7 +515,9 @@ def build_daily(latest, hist, rows):
     c = cond_of(s)
     dd, words, col = day_change(hist)
     change = "Unchanged from last session" if dd == 0 else f"{signed(dd)}° from last session" + (f" · {words}" if words else "")
-    under = f'<span style="font-size: 26px; color: {col}; font-weight: 600; white-space: nowrap">{html.escape(change)}</span>'
+    under = f'<span style="font-size: 26px; color: {col}; font-weight: 600; white-space: nowrap">{html.escape(change.split(" · ")[0])}</span>'
+    if words:   # a condition change gets its own line, so the row never gets too wide
+        under += f'<span style="font-size: 26px; color: {col}; font-weight: 600; white-space: nowrap">{html.escape(words)}</span>'
     lines = ""
     # the streak sits top right, beside the title (where the wraps have their badge)
     name, days_in = streak(hist)
