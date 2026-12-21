@@ -1,21 +1,21 @@
 {
   "last": {
-    "for": "2026-12-14",
-    "date": "2026-12-18",
-    "kind": "weekly",
-    "id": "2134287942059520153",
-    "cashtag": "$NDX",
-    "posted_utc": "2026-12-19T14:01Z",
-    "text": "Wall Street Weather - Week of Dec 14\n\n🌧️ Mon 6° → Fri 42° Rain | Fear\n📊 Weekly average 17°\n\n📈 NDX +5.75% | SPX +3.33%\n\n$NDX"
+    "for": "2026-12-21",
+    "date": "2026-12-21",
+    "kind": "daily",
+    "id": "2135129805687296429",
+    "cashtag": "$SPY",
+    "posted_utc": "2026-12-21T21:46Z",
+    "text": "Wall Street Weather - Mon, Dec 21\n\n🌤️ 51° Clear | Neutral\n\n↗️ Turned to Clear from Rain\n\n📈 NDX +0.26% | SPX +0.66%\n\n$SPY"
   },
   "daily": {
-    "for": "2026-12-18",
-    "date": "2026-12-18",
+    "for": "2026-12-21",
+    "date": "2026-12-21",
     "kind": "daily",
-    "id": "2134042633987109093",
-    "cashtag": "$IWM",
-    "posted_utc": "2026-12-18T21:46Z",
-    "text": "Wall Street Weather - Fri, Dec 18\n\n🌧️ 42° Rain | Fear\n\n↗️ Turned to Rain from Storm\n\n📈 NDX +1.53% | SPX +1.46%\n\n$IWM"
+    "id": "2135129805687296429",
+    "cashtag": "$SPY",
+    "posted_utc": "2026-12-21T21:46Z",
+    "text": "Wall Street Weather - Mon, Dec 21\n\n🌤️ 51° Clear | Neutral\n\n↗️ Turned to Clear from Rain\n\n📈 NDX +0.26% | SPX +0.66%\n\n$SPY"
   },
   "monthly": {
     "for": "2026-11",
