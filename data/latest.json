@@ -1,15 +1,15 @@
 {
   "version": "0.3",
-  "updated_utc": "2026-12-21T21:46Z",
-  "date": "2026-12-21",
-  "score": 51,
-  "rating": "Neutral",
-  "previous_close": 42,
+  "updated_utc": "2026-12-22T21:46Z",
+  "date": "2026-12-22",
+  "score": 43,
+  "rating": "Fear",
+  "previous_close": 51,
   "week_ago": 6,
-  "month_ago": 3,
+  "month_ago": 1,
   "low_30d": 1,
   "high_30d": 51,
-  "turn": "Turning up from extreme fear",
+  "turn": "",
   "credit_source": "HYG vs IEI",
   "stale_inputs": [],
   "inputs": [
@@ -18,7 +18,7 @@
       "name": "S&P 500 momentum",
       "description": "S&P 500 vs its 125-day average",
       "weight": 1.0,
-      "score": 10,
+      "score": 9,
       "rating": "Extreme fear"
     },
     {
@@ -26,7 +26,7 @@
       "name": "Nasdaq-100 momentum",
       "description": "Nasdaq-100 vs its 125-day average",
       "weight": 1.5,
-      "score": 12,
+      "score": 9,
       "rating": "Extreme fear"
     },
     {
@@ -34,7 +34,7 @@
       "name": "Volatility (VIX)",
       "description": "VIX vs its 50-day average",
       "weight": 1.0,
-      "score": 91,
+      "score": 89,
       "rating": "Extreme greed"
     },
     {
@@ -42,7 +42,7 @@
       "name": "VIX term structure",
       "description": "30-day vs 3-month volatility; inverted = panic",
       "weight": 2.0,
-      "score": 70,
+      "score": 64,
       "rating": "Greed"
     },
     {
@@ -50,7 +50,7 @@
       "name": "Junk bonds vs Treasuries",
       "description": "Are investors still buying risky bonds?",
       "weight": 1.0,
-      "score": 30,
+      "score": 28,
       "rating": "Fear"
     },
     {
@@ -58,27 +58,27 @@
       "name": "Stocks vs bonds",
       "description": "20-day stock return minus Treasury return",
       "weight": 1.0,
-      "score": 94,
-      "rating": "Extreme greed"
+      "score": 53,
+      "rating": "Neutral"
     },
     {
       "key": "breadth",
       "name": "Equal weight vs mega caps",
       "description": "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score",
       "weight": 0.0,
-      "score": 62,
+      "score": 70,
       "rating": "Greed"
     }
   ],
   "markets": {
-    "spx": 7349.16,
-    "ndx": 27897.92
+    "spx": 7318.07,
+    "ndx": 27528.26
   },
   "history": {
     "year_ago": {
-      "date": "2025-12-19",
-      "score": 65,
-      "ndx_3m_return": -5.3
+      "date": "2025-12-22",
+      "score": 69,
+      "ndx_3m_return": -5.1
     },
     "after_under_10": {
       "threshold": 10,
