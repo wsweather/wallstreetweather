@@ -1,12 +1,12 @@
 {
   "last": {
-    "for": "2026-12-24",
+    "for": "2026-12-21",
     "date": "2026-12-24",
-    "kind": "daily",
-    "id": "2136217053857992874",
-    "cashtag": "$DIA",
-    "posted_utc": "2026-12-24T21:46Z",
-    "text": "Wall Street Weather - Thu, Dec 24\n\n☀️ 60° Sunshine | Greed\n\n↗️ Turned to Sunshine from Clear\n\n📈 NDX +0.50% | SPX +0.71%\n\n$DIA"
+    "kind": "weekly",
+    "id": "2136824622368854193",
+    "cashtag": "$IWM",
+    "posted_utc": "2026-12-26T14:01Z",
+    "text": "Wall Street Weather - Week of Dec 21\n\n☀️ Mon 51° → Thu 60° Sunshine | Greed\n📊 Weekly average 52°\n\n📈 NDX +0.64% | SPX +1.78%\n\n$IWM"
   },
   "daily": {
     "for": "2026-12-24",
@@ -27,12 +27,12 @@
     "text": "November 2026 in weather ⛈️\n\nAll 20 trading days were Storm. Average 8°.\n\nColdest day: 1° on Fri 20 Nov. Warmest: 23° on Wed 4 Nov. $SPY"
   },
   "weekly": {
-    "for": "2026-12-14",
-    "date": "2026-12-18",
+    "for": "2026-12-21",
+    "date": "2026-12-24",
     "kind": "weekly",
-    "id": "2134287942059520153",
-    "cashtag": "$NDX",
-    "posted_utc": "2026-12-19T14:01Z",
-    "text": "Wall Street Weather - Week of Dec 14\n\n🌧️ Mon 6° → Fri 42° Rain | Fear\n📊 Weekly average 17°\n\n📈 NDX +5.75% | SPX +3.33%\n\n$NDX"
+    "id": "2136824622368854193",
+    "cashtag": "$IWM",
+    "posted_utc": "2026-12-26T14:01Z",
+    "text": "Wall Street Weather - Week of Dec 21\n\n☀️ Mon 51° → Thu 60° Sunshine | Greed\n📊 Weekly average 52°\n\n📈 NDX +0.64% | SPX +1.78%\n\n$IWM"
   }
 }
