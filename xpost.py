@@ -458,15 +458,16 @@ def market_lines(rows, start, end):
 
 
 def compare_note(now, before, label):
-    """'Warmer than last week', 'Turned to Rain from Storm', 'Same as October'..."""
+    """'Up 16° from November', 'Unchanged from October', 'Turned to Rain from Storm': the measured
+    change, like the daily post (no 'warmer' / 'colder', which read as a direction)."""
     if before is None:
         return "First on record"
     cn, cb = cond_of(now), cond_of(before)
     if cn["name"] != cb["name"]:
         return f"Turned to {cn['name']} from {cb['name']}"
     if now == before:
-        return f"Same as {label}"
-    return f"{'Warmer' if now > before else 'Colder'} than {label}"
+        return f"Unchanged from {label}"
+    return f"{'Up' if now > before else 'Down'} {abs(now - before)}° from {label}"
 
 
 # The streak tag: how many trading days in a row the weather has been in its current condition.

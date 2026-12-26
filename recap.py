@@ -88,19 +88,24 @@ def calendar(days, y, m):
 
 
 def day_bars(days, rows):
-    """One bar per session, coloured by its weather, on a scale that fits the month (0-25, 0-50 or 0-100)."""
+    """One bar per session, coloured by its weather, on the same fixed 0-100° scale as the daily and
+    weekly charts: degrees at 0/25/50/75/100 on the left, and a thin strip in the five weather colors."""
     W, H = 436, rows * TILE + (rows - 1) * GAP
-    L, B, T = 44, 26, 8
-    hi = max(p["s"] for p in days)
-    top = 25 if hi < 24.5 else 50 if hi < 54.5 else 100
+    L, B, T = 60, 26, 8
+    top = 100
     y = lambda v: T + (H - T - B) * (1 - v / top)
     n = len(days)
     step = (W - L) / n
     bw = step * 0.72
     g = ""
-    for v in [0] + [b for b in (25, 45, 56, 76, 100) if b <= top]:
+    lo = 0
+    for c in COND:   # the zone strip, split at the real borders (25°, 45°, 56°, 76°)
+        hi_ = min(100, c["max"] + 1)
+        g += f'<rect x="44" y="{y(hi_) + 1:.1f}" width="6" height="{max(1, y(lo) - y(hi_) - 2):.1f}" rx="3" fill="{c["hex"]}"/>'
+        lo = hi_
+    for v in (0, 25, 50, 75, 100):
         g += (f'<line x1="{L}" x2="{W}" y1="{y(v):.1f}" y2="{y(v):.1f}" stroke="#263041" stroke-width="1.5"{"" if v == 0 else " stroke-dasharray=\"4 5\""}/>'
-              f'<text x="{L - 8}" y="{y(v) + 6:.1f}" text-anchor="end" font-size="16" font-family="Inter, sans-serif" fill="#9AA3B2">{v}°</text>')
+              f'<text x="36" y="{y(v) + 6:.1f}" text-anchor="end" font-size="16" font-family="Inter, sans-serif" fill="#9AA3B2">{v}°</text>')
     b = ""
     for k, p in enumerate(days):
         x = L + k * step + (step - bw) / 2
