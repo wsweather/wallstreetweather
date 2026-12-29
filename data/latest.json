@@ -1,12 +1,12 @@
 {
   "version": "0.3",
-  "updated_utc": "2026-12-28T21:46Z",
-  "date": "2026-12-28",
+  "updated_utc": "2026-12-29T21:46Z",
+  "date": "2026-12-29",
   "score": 51,
   "rating": "Neutral",
-  "previous_close": 60,
-  "week_ago": 42,
-  "month_ago": 2,
+  "previous_close": 51,
+  "week_ago": 51,
+  "month_ago": 6,
   "low_30d": 1,
   "high_30d": 60,
   "turn": "",
@@ -26,7 +26,7 @@
       "name": "Nasdaq-100 momentum",
       "description": "Nasdaq-100 vs its 125-day average",
       "weight": 1.5,
-      "score": 13,
+      "score": 12,
       "rating": "Extreme fear"
     },
     {
@@ -34,7 +34,7 @@
       "name": "Volatility (VIX)",
       "description": "VIX vs its 50-day average",
       "weight": 1.0,
-      "score": 98,
+      "score": 97,
       "rating": "Extreme greed"
     },
     {
@@ -42,7 +42,7 @@
       "name": "VIX term structure",
       "description": "30-day vs 3-month volatility; inverted = panic",
       "weight": 2.0,
-      "score": 80,
+      "score": 81,
       "rating": "Extreme greed"
     },
     {
@@ -50,7 +50,7 @@
       "name": "Junk bonds vs Treasuries",
       "description": "Are investors still buying risky bonds?",
       "weight": 1.0,
-      "score": 38,
+      "score": 41,
       "rating": "Fear"
     },
     {
@@ -58,27 +58,27 @@
       "name": "Stocks vs bonds",
       "description": "20-day stock return minus Treasury return",
       "weight": 1.0,
-      "score": 59,
-      "rating": "Greed"
+      "score": 49,
+      "rating": "Neutral"
     },
     {
       "key": "breadth",
       "name": "Equal weight vs mega caps",
       "description": "Equal-weight vs cap-weight S&P 500. Saved for research, not in the score",
       "weight": 0.0,
-      "score": 66,
+      "score": 68,
       "rating": "Greed"
     }
   ],
   "markets": {
-    "spx": 7418.97,
-    "ndx": 27924.63
+    "spx": 7393.4,
+    "ndx": 27755.77
   },
   "history": {
     "year_ago": {
-      "date": "2025-12-26",
-      "score": 68,
-      "ndx_3m_return": -10.5
+      "date": "2025-12-29",
+      "score": 62,
+      "ndx_3m_return": -7.0
     },
     "after_under_10": {
       "threshold": 10,
