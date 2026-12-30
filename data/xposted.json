@@ -1,21 +1,21 @@
 {
   "last": {
-    "for": "2026-12-29",
-    "date": "2026-12-29",
+    "for": "2026-12-30",
+    "date": "2026-12-30",
     "kind": "daily",
-    "id": "2138028928522486174",
-    "cashtag": "$SPY",
-    "posted_utc": "2026-12-29T21:46Z",
-    "text": "Wall Street Weather - Tue, Dec 29\n\n🌤️ 51° Clear | Neutral\n\n➡️ Unchanged from Monday\n\n📉 NDX −0.60% | SPX −0.34%\n\n$SPY"
+    "id": "2138391277628698827",
+    "cashtag": "$VIX",
+    "posted_utc": "2026-12-30T21:46Z",
+    "text": "Wall Street Weather - Wed, Dec 30\n\n🌧️ 36° Rain | Fear\n\n↘️ Turned to Rain from Clear\n\n📉 NDX −0.72% | SPX −0.84%\n\n$VIX"
   },
   "daily": {
-    "for": "2026-12-29",
-    "date": "2026-12-29",
+    "for": "2026-12-30",
+    "date": "2026-12-30",
     "kind": "daily",
-    "id": "2138028928522486174",
-    "cashtag": "$SPY",
-    "posted_utc": "2026-12-29T21:46Z",
-    "text": "Wall Street Weather - Tue, Dec 29\n\n🌤️ 51° Clear | Neutral\n\n➡️ Unchanged from Monday\n\n📉 NDX −0.60% | SPX −0.34%\n\n$SPY"
+    "id": "2138391277628698827",
+    "cashtag": "$VIX",
+    "posted_utc": "2026-12-30T21:46Z",
+    "text": "Wall Street Weather - Wed, Dec 30\n\n🌧️ 36° Rain | Fear\n\n↘️ Turned to Rain from Clear\n\n📉 NDX −0.72% | SPX −0.84%\n\n$VIX"
   },
   "monthly": {
     "for": "2026-11",
